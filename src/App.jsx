@@ -212,7 +212,7 @@ function App() {
         });
         if (data.suggestedSearches?.length) nextSlides.push({
           label: 'Fontes oficiais', title: 'NORMAS E FONTES INSTITUCIONAIS',
-          body: data.suggestedSearches.slice(0,6).map((item,i)=>(i+1)+'. '+item.title+'\n'+item.url).join('\n\n'),
+          body: data.suggestedSearches.slice(0,8).map((item,i)=>(i+1)+'. '+item.title+'\n'+item.url).join('\n\n'),
           type: 'content'
         });
         nextSlides.push({ label: 'Síntese', title: 'SÍNTESE FINAL', body: 'Retome os conceitos centrais e formule sua conclusão com base na leitura das fontes originais.', type: 'quote' });
