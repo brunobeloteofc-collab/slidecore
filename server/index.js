@@ -305,6 +305,8 @@ app.delete('/api/auth/me', requireAuth, async (req, res, next) => {
   } catch (error) { return next(error); }
 });
 
+app.use('/api', (_req, res) => res.status(404).json({ error: 'API route not found' }));
+
 if (fs.existsSync(path.join(distPath, 'index.html'))) {
   app.use(express.static(distPath, { index: false, maxAge: '1h' }));
   app.get(/^(?!\/api\/).*/, (_req, res) => res.sendFile(path.join(distPath, 'index.html')));
