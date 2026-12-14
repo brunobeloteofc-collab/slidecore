@@ -553,10 +553,10 @@ function App() {
       const index = Number(nodeIndex);
       const runs = [...(current?.bodyRuns || [])];
       runs[index] = html;
-      const points = (current?.body || '').split('\\n').filter(Boolean).map(value => value.replace(/^\\d+\\.\\s*/, '').replace(/^[-•*]\\s*/, ''));
+      const points = (current?.body || '').split('\n').filter(Boolean).map(value => value.replace(/^\d+\\.\s*/, '').replace(/^[-•*]\s*/, ''));
       points[index] = editor.innerText;
       updateSlide('bodyRuns', runs);
-      updateSlide('body', points.map((value,i) => (current?.type === 'mindmap' ? (i+1)+'. ' : '') + value).join('\\n'));
+      updateSlide('body', points.map((value,i) => (current?.type === 'mindmap' ? (i+1)+'. ' : '') + value).join('\n'));
       return;
     }
     changeBodyHtml(html);
