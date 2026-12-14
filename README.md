@@ -61,11 +61,13 @@ O Vite encaminha as chamadas `/api` para a API local na porta 3000.
 - Inclusão de imagens em PowerPoint e PDF.
 - Salvamento automático local, retomada do rascunho e backup/importação JSON.
 - Exportação PowerPoint (.pptx) e PDF.
-- Cadastro e login por e-mail/senha.
+- Cadastro e login por e-mail/senha, exclusão de conta e exclusão de projetos em nuvem.
 - API de projetos na nuvem com isolamento por usuário.
 - Pipeline GitHub Actions para validar o build.
 
-## Documentos legais em revisão\n\nHá rascunhos de Política de Privacidade (LGPD) e Termos de Uso em `docs/`. Eles contêm campos pendentes e precisam de revisão jurídica e preenchimento dos dados do controlador antes de qualquer publicação.\n\n## Configuração de produção
+## Documentos legais em revisão
+
+Há rascunhos de Política de Privacidade (LGPD) e Termos de Uso em `docs/`. Eles contêm campos pendentes e precisam de revisão jurídica e preenchimento dos dados do controlador antes de qualquer publicação.\n\n## Configuração de produção
 
 O arquivo `render.yaml` descreve um serviço web Node e um banco PostgreSQL. A sincronização inicial do Blueprint ainda não foi aplicada. A instância Postgres selecionada é paga; o Render informou que o workspace precisa ter uma forma de pagamento cadastrada para planejar esse recurso.
 
