@@ -32,5 +32,5 @@ services:
 databases:
   - name: slidecore-db
     databaseName: slidecore
-    plan: 0.1c-256mb
+    plan: free
     region: ohio
