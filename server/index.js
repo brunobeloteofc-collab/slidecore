@@ -139,7 +139,7 @@ Crie uma apresentação com exatamente ${slideCount} slides, incluindo capa e co
 Se modo=meu-conteudo: reorganize e resuma somente o material enviado, sem acrescentar fatos externos; sources deve ser um array vazio.
 Se modo=assistida: pesquise antes de redigir. Use prioritariamente legislação e páginas oficiais brasileiras, tribunais e órgãos públicos. Só cite fontes realmente consultadas pela ferramenta de busca. Inclua no array sources apenas título e URL exatos retornados pela busca. Use marcadores [1], [2] nos slides quando uma afirmação depender da fonte correspondente. Se não encontrar fonte oficial adequada, não invente: escreva que a referência precisa ser conferida e deixe sources vazio.
 REGRA JURÍDICA: jamais invente artigos, súmulas, julgados, números de processos, doutrina, citações ou referências bibliográficas. Não atribua entendimento a tribunais sem fonte. Distinga lei vigente, entendimento jurisprudencial e explicação didática.
-Cada slide deve ter título objetivo e corpo com no máximo 65 palavras. Varie os layouts quando fizer sentido. Não inclua markdown nem texto fora do JSON.`;
+Cada slide deve ter título objetivo e corpo com no máximo 65 palavras. Varie os layouts quando fizer sentido. Se escolher comparison, separe os dois lados por uma linha em branco; se escolher timeline, apresente três marcos curtos em linhas separadas. Não inclua markdown nem texto fora do JSON.`;
 
   const legalArea = /direito|processo|jurídic/i.test(course);
   const allowedDomains = legalArea
