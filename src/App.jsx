@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, Sparkles, Layers3, Presentation, ShieldCheck, WandSparkles, FileDown, Plus, X, Check, ChevronRight, Scale, BookOpen, Gavel, Landmark, Search, Menu, Download, LayoutTemplate, Clock3, Zap } from 'lucide-react';
+import { ArrowRight, Sparkles, Layers3, Presentation, ShieldCheck, WandSparkles, FileDown, Plus, X, Check, ChevronRight, Scale, BookOpen, Gavel, Landmark, Search, Menu, Download, LayoutTemplate, Clock3, Zap, Trash2 } from 'lucide-react';
 
 const subjects = [
   { name: 'Direito Penal', detail: 'Teoria do crime, dolo, culpa e muito mais', icon: Gavel, color: 'violet', topics: ['Teoria do Crime','Dolo e Culpa','Concurso de Pessoas','Iter Criminis','Erro de Tipo e de Proibição'] },
@@ -177,6 +177,16 @@ function App() {
       setSlides(project.slides); setProjectName(project.title); setCourse(project.course);
       setTopic(project.topic || ''); setAccent(project.accent || '42D9F5');
       setCloudProjectId(project.id); setActive(0); setScreen('editor'); setAuthOpen(false);
+    } catch (error) { setNotice(error.message); }
+  }
+  async function deleteCloudProject(id) {
+    if (!window.confirm('Excluir este projeto da nuvem? Esta ação não pode ser desfeita.')) return;
+    try {
+      const response = await fetch('/api/projects/' + id, { method: 'DELETE', headers: { Authorization: 'Bearer ' + authToken } });
+      if (!response.ok && response.status !== 204) throw new Error('Não foi possível excluir o projeto.');
+      setCloudProjects(items => items.filter(project => project.id !== id));
+      if (cloudProjectId === id) setCloudProjectId('');
+      setNotice('Projeto excluído da nuvem.');
     } catch (error) { setNotice(error.message); }
   }
   function signOut() {
@@ -450,7 +460,7 @@ function App() {
         <h2 id="account-title">{authUser ? 'Sua biblioteca' : authMode==='register' ? 'Crie sua conta' : 'Entre no SlideCore'}</h2>
         {authUser ? <>
           <p className="account-welcome">Olá, {authUser.name}. Seus projetos ficam sincronizados na sua conta.</p>
-          <div className="cloud-project-list">{cloudProjects.length ? cloudProjects.map(project=><button key={project.id} onClick={()=>openCloudProject(project.id)}><span><b>{project.title}</b><small>{project.course} · Atualizado {new Date(project.updatedAt).toLocaleDateString('pt-BR')}</small></span><ChevronRight size={16}/></button>) : <p>Nenhum projeto na nuvem ainda. Abra uma apresentação e clique em “Salvar na nuvem”.</p>}</div>
+          <div className="cloud-project-list">{cloudProjects.length ? cloudProjects.map(project=><div className="cloud-project-item" key={project.id}><button className="cloud-project-open" onClick={()=>openCloudProject(project.id)}><span><b>{project.title}</b><small>{project.course} · Atualizado {new Date(project.updatedAt).toLocaleDateString('pt-BR')}</small></span><ChevronRight size={16}/></button><button className="cloud-project-delete" title="Excluir projeto" aria-label="Excluir projeto" onClick={()=>deleteCloudProject(project.id)}><Trash2 size={14}/></button></div>) : <p>Nenhum projeto na nuvem ainda. Abra uma apresentação e clique em “Salvar na nuvem”.</p>}</div>
           <button className="ghost-btn signout-btn" onClick={signOut}>Sair da conta</button>
         </> : <>
           <form className="account-form" onSubmit={submitAuth}>
