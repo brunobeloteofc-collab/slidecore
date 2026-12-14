@@ -37,6 +37,9 @@ function App() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [showBackupPrompt, setShowBackupPrompt] = useState(false);
   const [acknowledgedDataLoss, setAcknowledgedDataLoss] = useState(false);
+  const [imageQuery, setImageQuery] = useState('');
+  const [imageResults, setImageResults] = useState([]);
+  const [imageSearching, setImageSearching] = useState(false);
   useEffect(() => {
     if (!authToken) { setAuthUser(null); return; }
     localStorage.setItem('slidecore-token', authToken);
@@ -191,6 +194,25 @@ function App() {
       image.src = String(reader.result || '');
     };
     reader.readAsDataURL(file);
+  }
+  async function searchFreeImages() {
+    const query = imageQuery.trim() || topic.trim() || current?.title || course;
+    if (!query) { setNotice('Digite o que deseja encontrar.'); return; }
+    setImageSearching(true); setImageResults([]);
+    try {
+      const response = await fetch('/api/research/images?q=' + encodeURIComponent(query));
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Não foi possível pesquisar imagens.');
+      setImageResults(data.results || []);
+      setNotice(data.results?.length ? 'Imagens encontradas no Wikimedia Commons. Confira a licença e a atribuição antes de usar.' : 'Nenhuma imagem com licença identificada foi encontrada.');
+    } catch (error) { setNotice(error.message); }
+    finally { setImageSearching(false); }
+  }
+  function selectFreeImage(item) {
+    updateSlide('image', item.thumb);
+    const credit = 'Imagem: ' + item.title + '. Autor: ' + (item.artist || 'não identificado') + '. Licença: ' + item.license + '. Fonte: ' + item.page;
+    updateSlide('body', [current?.body || '', credit].filter(Boolean).join('\n\n'));
+    setNotice('Imagem adicionada. A atribuição e a licença foram registradas no texto do slide.');
   }
   function removeSlideImage() { updateSlide('image', ''); }
 
@@ -477,7 +499,7 @@ function App() {
           <div className={'slide-canvas layout-' + (current?.type || 'content') + (current?.image ? ' has-image' : '')} style={{ '--slide-accent': '#' + accent }}><div className="canvas-decoration"/>{current?.image && <img className="slide-image" src={current.image} alt="Ilustração deste slide"/>}<div className="canvas-content"><div className="canvas-kicker">{course.toUpperCase()} <span>•</span> {String(active+1).padStart(2,'0')}</div><textarea aria-label="Título do slide" className="canvas-title" value={current?.title || ''} onChange={e=>updateSlide('title',e.target.value)} rows={2}/><div className="canvas-line"/><textarea aria-label="Texto do slide" className="canvas-body" value={current?.body || ''} onChange={e=>updateSlide('body',e.target.value)} rows={4}/><div className="canvas-footer"><span>SLIDECORE · BY BRUNO BELOTE</span><span>{String(active+1).padStart(2,'0')} / {String(slides.length).padStart(2,'0')}</span></div></div></div>
           <div className="canvas-nav"><button className="ghost-btn" disabled={active===0} onClick={()=>setActive(active-1)}>Anterior</button><span>{active+1} de {slides.length}</span><button className="ghost-btn" disabled={active===slides.length-1} onClick={()=>setActive(active+1)}>Próximo <ArrowRight size={14}/></button></div>
         </section>
-        <aside className="properties-panel"><div className="sidebar-title">PROPRIEDADES</div><div className="property-group"><label>Nome do projeto</label><input value={projectName} onChange={e=>setProjectName(e.target.value)}/></div><div className="property-group"><label>Identificação do slide</label><input value={current?.label || ''} onChange={e=>updateSlide('label',e.target.value)}/></div><div className="property-group"><label>Composição visual</label><div className="layout-choice layout-choice-grid">{[['cover','Capa'],['content','Conteúdo'],['cards','Destaque'],['quote','Citação'],['timeline','Cronologia'],['comparison','Comparação']].map(([type,label])=><button key={type} aria-label={'Layout '+label} title={label} className={'layout-swatch ' + (current?.type===type?'selected':'')} onClick={()=>chooseLayout(type)}/>)}</div><small>Escolha a composição deste slide</small></div><div className="property-group image-tools"><label>Imagem do slide</label><input id="slide-image-input" type="file" accept="image/*" hidden onChange={uploadSlideImage}/><button className="ghost-btn" onClick={()=>document.getElementById('slide-image-input')?.click()}><FileDown size={13}/> Enviar imagem</button>{current?.image && <button className="remove-image-btn" onClick={removeSlideImage}>Remover imagem</button>}<small>Envie uma imagem própria. A geração automática de imagens está desativada nesta versão.</small></div><div className="property-group"><label>Cor de destaque</label><div className="accent-options">{['42D9F5','6D8CFF','C084FC','F59E0B','4ADE80'].map(c=><button key={c} aria-label={'Cor '+c} title={'#'+c} style={{background:'#'+c}} className={accent===c?'accent-selected':''} onClick={()=>setAccent(c)}/>)}</div></div><div className="property-group"><label>Ordem do slide</label><div className="order-control"><button disabled={active===0} onClick={()=>{const n=[...slides];[n[active-1],n[active]]=[n[active],n[active-1]];setSlides(n);setActive(active-1)}}>↑</button><span>{active+1}</span><button disabled={active===slides.length-1} onClick={()=>{const n=[...slides];[n[active+1],n[active]]=[n[active],n[active+1]];setSlides(n);setActive(active+1)}}>↓</button></div></div><button className="delete-slide" onClick={removeSlide}><X size={14}/> Excluir slide</button></aside>
+        <aside className="properties-panel"><div className="sidebar-title">PROPRIEDADES</div><div className="property-group"><label>Nome do projeto</label><input value={projectName} onChange={e=>setProjectName(e.target.value)}/></div><div className="property-group"><label>Identificação do slide</label><input value={current?.label || ''} onChange={e=>updateSlide('label',e.target.value)}/></div><div className="property-group"><label>Composição visual</label><div className="layout-choice layout-choice-grid">{[['cover','Capa'],['content','Conteúdo'],['cards','Destaque'],['quote','Citação'],['timeline','Cronologia'],['comparison','Comparação']].map(([type,label])=><button key={type} aria-label={'Layout '+label} title={label} className={'layout-swatch ' + (current?.type===type?'selected':'')} onClick={()=>chooseLayout(type)}/>)}</div><small>Escolha a composição deste slide</small></div><div className="property-group image-tools"><label>Imagem do slide</label><input id="slide-image-input" type="file" accept="image/*" hidden onChange={uploadSlideImage}/><button className="ghost-btn" onClick={()=>document.getElementById('slide-image-input')?.click()}><FileDown size={13}/> Enviar imagem</button><div className="free-image-search"><input aria-label="Pesquisar imagens livres" placeholder="Pesquisar imagem..." value={imageQuery} onChange={e=>setImageQuery(e.target.value)} onKeyDown={e=>e.key==='Enter'&&searchFreeImages()}/><button className="ghost-btn" disabled={imageSearching} onClick={searchFreeImages}><Search size={13}/>{imageSearching?'Buscando...':'Buscar imagens livres'}</button></div>{imageResults.length>0&&<div className="free-image-results">{imageResults.map(item=><button key={item.page} title={item.title} onClick={()=>selectFreeImage(item)}><img src={item.thumb} alt={item.title}/><span>{item.title}</span><small>{item.license} · {item.artist||'Autor não identificado'}</small></button>)}</div>}{current?.image && <button className="remove-image-btn" onClick={removeSlideImage}>Remover imagem</button>}<small>Pesquisa no Wikimedia Commons, com licença identificada. Algumas imagens exigem atribuição ou compartilhamento pela mesma licença. Consulte a página original.</small></div><div className="property-group"><label>Cor de destaque</label><div className="accent-options">{['42D9F5','6D8CFF','C084FC','F59E0B','4ADE80'].map(c=><button key={c} aria-label={'Cor '+c} title={'#'+c} style={{background:'#'+c}} className={accent===c?'accent-selected':''} onClick={()=>setAccent(c)}/>)}</div></div><div className="property-group"><label>Ordem do slide</label><div className="order-control"><button disabled={active===0} onClick={()=>{const n=[...slides];[n[active-1],n[active]]=[n[active],n[active-1]];setSlides(n);setActive(active-1)}}>↑</button><span>{active+1}</span><button disabled={active===slides.length-1} onClick={()=>{const n=[...slides];[n[active+1],n[active]]=[n[active],n[active+1]];setSlides(n);setActive(active+1)}}>↓</button></div></div><button className="delete-slide" onClick={removeSlide}><X size={14}/> Excluir slide</button></aside>
       </div>
     </main>}
     {showBackupPrompt && <div className="modal-backdrop">
