@@ -7,9 +7,9 @@ Plataforma web de criação de apresentações acadêmicas. O primeiro recorte a
 - Frontend: React 18 + Vite.
 - Editor e exportação: PptxGenJS (PowerPoint editável) e jsPDF.
 - API: Node.js + Express.
-- Persistência: PostgreSQL + Prisma, exclusivamente para contas e controle agregado de uso da IA. As apresentações não são persistidas.
+- Persistência: PostgreSQL + Prisma, exclusivamente para contas. As apresentações e pesquisas não são persistidas.
 - Segurança: Helmet, CORS, rate limiting, bcrypt e JWT.
-- IA: OpenAI Responses API, configurável por variável de ambiente.
+- Pesquisa: integração com bases públicas OpenAlex, Crossref e Wikipédia, sem chave de API.
 - Hospedagem planejada: Render Blueprint.
 
 ## Executar localmente
@@ -22,7 +22,7 @@ Requisitos: Node.js 22+ e PostgreSQL.
 cp .env.example .env
 ```
 
-2. Ajuste `DATABASE_URL` e `JWT_SECRET` no arquivo local `.env`. Para geração por IA, configure também `OPENAI_API_KEY`.
+2. Ajuste `DATABASE_URL` e `JWT_SECRET` no arquivo local `.env`. Não é necessária chave de IA para os recursos atualmente publicados.
 
 3. Instale as dependências:
 
@@ -52,12 +52,12 @@ O Vite encaminha as chamadas `/api` para a API local na porta 3000.
 
 - Landing page responsiva com identidade Fusion.
 - Biblioteca inicial de áreas e temas jurídicos.
-- Fluxo híbrido: criação assistida por IA ou organização de conteúdo próprio.
-- API de IA com saída estruturada em JSON, busca restrita a fontes institucionais no modo assistido, slide final de referências e cotas diárias para controlar custos; regras para não inventar legislação, jurisprudência, doutrina ou referências.
+- Fluxo de pesquisa em bases públicas ou organização de conteúdo próprio em slides editáveis.
+- API de pesquisa que consulta OpenAlex, Crossref e Wikipédia, além de sugerir buscas em portais oficiais. Os resultados são apresentados como referências para leitura, sem síntese ou validação automática.
 - Editor com edição de título, corpo e rótulo; adicionar, duplicar, excluir, navegar e reordenar slides.
 - Seis composições: capa, conteúdo, destaque, citação, cronologia e comparação.
 - Personalização da cor de destaque.
-- Upload de imagens com compressão no navegador e geração de ilustrações por IA sob demanda.
+- Upload de imagens próprias com compressão no navegador. Geração automática de imagens desativada.
 - Inclusão de imagens em PowerPoint e PDF.
 - Edição temporária em memória durante a sessão, com backup/importação JSON manual. Nenhum conteúdo de apresentação é salvo no banco ou no armazenamento persistente do navegador.
 - Exportação PowerPoint (.pptx) e PDF.
@@ -81,7 +81,7 @@ Nunca coloque segredos em commits ou no frontend.
 
 - O banco, a API e a autenticação estão implementados no código, mas dependem do deploy e da configuração de ambiente para funcionar em produção.
 - A conta usa senha e token JWT; verificação de e-mail, recuperação de senha e login Google ainda não foram implementados.
-- A IA de texto e imagem depende de uma chave API própria e de faturamento habilitado na plataforma correspondente. Manter o Render no plano gratuito não elimina eventuais custos de uso da API OpenAI nem excedentes de banda/pipeline.
+- A pesquisa utiliza APIs públicas de terceiros, sujeitas a disponibilidade, limites e políticas próprias. Não há geração por IA nesta versão.
 - A geração de imagens por IA e a biblioteca completa de modelos visuais ainda estão em desenvolvimento.
 - As apresentações existem apenas em memória durante a sessão. Ao confirmar a ciência após a exportação, o conteúdo é descartado; fechar a aba ou sair da conta também encerra o rascunho. O backup manual é a única forma de preservar o trabalho.
 - Ainda são necessários testes funcionais de ponta a ponta e conferência visual dos arquivos exportados.
