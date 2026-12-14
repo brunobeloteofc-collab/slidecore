@@ -852,3 +852,44 @@
 .slide-canvas.layout-timeline .timeline-board,
 .slide-canvas.layout-comparison .comparison-board,
 .slide-canvas.layout-cards .concept-collage { min-height:0; }
+
+
+/* SLIDECORE ART DIRECTION 2.0: unidade de coleção, diversidade de composição */
+.slide-canvas.skin-0,.slide-canvas.skin-1,.slide-canvas.skin-2,.slide-canvas.skin-3,.slide-canvas.skin-4,.slide-canvas.skin-5{
+ background:
+   radial-gradient(ellipse at 82% 8%,color-mix(in srgb,var(--slide-accent) 18%,transparent),transparent 38%),
+   linear-gradient(132deg,#071426 0%,#102943 58%,#091a2c 100%)!important;
+}
+.slide-canvas .canvas-title{max-width:100%;overflow-wrap:anywhere;hyphens:auto;text-wrap:balance}
+.slide-canvas .canvas-content{position:relative;z-index:2}
+.slide-canvas .slide-image{z-index:1;max-width:38%;max-height:48%;object-fit:cover}
+.slide-canvas.has-image .canvas-body{max-width:57%}
+.slide-canvas.layout-cover .canvas-title{max-width:88%;font-size:clamp(25px,4.2vw,52px);line-height:1.02}
+.slide-canvas.layout-process .process-board{grid-template-columns:repeat(3,minmax(0,1fr));gap:1.5%;margin-top:3%;height:58%;align-content:stretch}
+.slide-canvas.layout-process .process-step{min-height:0;padding:3.2%;border-top:0;border-left:3px solid var(--slide-accent);background:linear-gradient(145deg,rgba(18,47,76,.92),rgba(5,17,31,.84))}
+.slide-canvas.layout-process .process-step:after{content:'↗';font-size:clamp(15px,2vw,24px)}
+.slide-canvas.layout-comparison .comparison-board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2%;height:62%;margin-top:2%;align-items:stretch}
+.slide-canvas.layout-comparison .comparison-side{min-width:0;display:flex;flex-direction:column;justify-content:space-between;padding:4%;border:0;border-top:3px solid var(--slide-accent);border-radius:0;background:linear-gradient(150deg,rgba(21,53,82,.9),rgba(7,22,39,.85))}
+.slide-canvas.layout-comparison .comparison-side.side-1{background:linear-gradient(150deg,color-mix(in srgb,var(--slide-accent) 22%,#10253c),rgba(7,22,39,.9));transform:translateY(7%)}
+.slide-canvas.layout-comparison .comparison-side b{font-size:clamp(12px,1.6vw,21px);line-height:1.2}
+.slide-canvas.layout-timeline .timeline-board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2%;height:60%;margin-top:3%;align-items:start}
+.slide-canvas.layout-timeline .timeline-entry{border-top:2px solid var(--slide-accent);padding-top:4%;min-width:0}
+.slide-canvas.layout-timeline .timeline-entry b{display:block;font-size:clamp(26px,4vw,48px);color:var(--slide-accent)}
+.slide-canvas.layout-timeline .timeline-entry span{font-size:clamp(10px,1.25vw,16px);line-height:1.25}
+.slide-canvas.layout-poster .poster-board{height:66%;padding:0 2%}
+.slide-canvas.layout-poster .poster-accent-word{max-width:95%;font-size:clamp(38px,7vw,86px);letter-spacing:-.06em}
+.slide-canvas.layout-radial .radial-board{grid-template-columns:repeat(3,minmax(0,1fr));gap:1.2%;height:64%}
+.slide-canvas.layout-radial .radial-core{width:19%;font-size:clamp(8px,1vw,13px)}
+.slide-canvas.layout-infographic .infographic-board{grid-template-columns:1.2fr 1fr 1fr;grid-template-rows:repeat(2,minmax(0,1fr));height:63%;gap:1.2%}
+.slide-canvas.layout-infographic .info-block{min-width:0;padding:4%;border-radius:0}
+.slide-canvas.layout-editorial .editorial-board{grid-template-columns:.25fr 1fr;height:65%;gap:4%}
+.slide-canvas.layout-editorial .editorial-number{font-family:Georgia,serif;font-style:italic}
+.slide-canvas.layout-mindmap .mindmap-board{grid-template-columns:repeat(3,minmax(0,1fr));gap:0 3%;height:62%}
+.slide-canvas.layout-mindmap .mindmap-node{border-bottom:1px solid color-mix(in srgb,var(--slide-accent) 55%,transparent);padding:2% 1% 2% 12%;min-height:0}
+.slide-canvas.layout-mindmap .mindmap-node:before{font-size:clamp(18px,2.5vw,32px)}
+.slide-canvas .canvas-watermark{font-size:clamp(6px,.55vw,8px);opacity:.36}
+@media(max-width:650px){
+ .slide-canvas.layout-comparison .comparison-side b{font-size:8px}
+ .slide-canvas.layout-timeline .timeline-board{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+ .slide-canvas.layout-timeline .timeline-entry span{font-size:7px}
+}
