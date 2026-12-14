@@ -38,7 +38,24 @@ function App() {
   const current = slides[active] || slides[0];
   const progress = useMemo(() => Math.round(((active + 1) / Math.max(slides.length, 1)) * 100), [active, slides.length]);
 
-  function resumeProject() {\n    try { const saved = JSON.parse(localStorage.getItem('slidecore-project-v1') || '{}'); if (saved.slides?.length) { setSlides(saved.slides); setCourse(saved.course || 'Direito Penal'); setTopic(saved.topic || ''); setProjectName(saved.projectName || 'Minha apresentação'); setAccent(saved.accent || '42D9F5'); setActive(0); setScreen('editor'); return; } } catch (error) { console.warn(error); }\n    setNotice('Ainda não há um projeto salvo neste dispositivo.');\n  }\n\n  function startBuilder(selectedCourse = course) {
+  function resumeProject() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('slidecore-project-v1') || '{}');
+      if (saved.slides?.length) {
+        setSlides(saved.slides);
+        setCourse(saved.course || 'Direito Penal');
+        setTopic(saved.topic || '');
+        setProjectName(saved.projectName || 'Minha apresentação');
+        setAccent(saved.accent || '42D9F5');
+        setActive(0);
+        setScreen('editor');
+        return;
+      }
+    } catch (error) { console.warn(error); }
+    setNotice('Ainda não há um projeto salvo neste dispositivo.');
+  }
+
+  function startBuilder(selectedCourse = course) {
     setCourse(selectedCourse);
     setScreen('create');
     setMenuOpen(false);
