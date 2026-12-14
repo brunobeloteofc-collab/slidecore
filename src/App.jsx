@@ -475,7 +475,7 @@ function App() {
         page.addShape(pptx.ShapeType.line, { x: 0.9, y: 3.45, w: 10.5, h: 0, line: { color: deckAccent, width: 2 } });
         [2.0, 6.15, 10.3].forEach(x => page.addShape(pptx.ShapeType.ellipse, {
           x, y: 3.34, w: 0.22, h: 0.22,
-          line: { color: deckAccent, transparency: 100 }, fill: { color: accent }
+          line: { color: deckAccent, transparency: 100 }, fill: { color: deckAccent }
         }));
       }
       if (slide.image) { page.addImage({ data: slide.image, x: 8.25, y: 1.55, w: 3.5, h: 3.5, transparency: 0 }); if (slide.imageCredit) page.addText('Imagem: ' + slide.imageCredit.artist + ' · ' + slide.imageCredit.license, { x: 8.25, y: 5.12, w: 3.5, h: 0.28, fontFace: 'Aptos', fontSize: 6, color: 'AAB8CA', margin: 0, fit: 'shrink' }); }
