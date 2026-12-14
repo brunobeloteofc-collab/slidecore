@@ -54,7 +54,24 @@ const initialSlides = [
   { label: 'Estrutura', title: 'Os três elementos', body: 'Tipicidade • Ilicitude • Culpabilidade. Cada etapa possui requisitos próprios e conduz à próxima análise.', type: 'cards' },
 ];
 
-function App() {
+async function extractOutlineFile(file) {
+  const ext=file.name.toLowerCase().split('.').pop();
+  if(['txt','md','csv'].includes(ext))return await file.text();
+  if(ext==='pdf'){
+    const pdfjs=await import('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs');
+    pdfjs.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs';
+    const pdf=await pdfjs.getDocument({data:await file.arrayBuffer()}).promise;
+    const pages=[];
+    for(let pageNo=1;pageNo<=pdf.numPages;pageNo++){const page=await pdf.getPage(pageNo);const text=await page.getTextContent();pages.push(text.items.map(item=>item.str).join(' '));}
+    return pages.join('\n');
+  }
+  if(ext==='docx'){
+    if(!window.mammoth)await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.9.0/mammoth.browser.min.js';script.onload=resolve;script.onerror=()=>reject(new Error('Não foi possível carregar o leitor DOCX.'));document.head.appendChild(script);});
+    return (await window.mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()})).value;
+  }
+  throw new Error('Formato não suportado. Use PDF, DOCX, TXT ou Markdown.');
+}
+\nfunction App() {
   const [screen, setScreen] = useState('home');
   const [mode, setMode] = useState('pesquisa');
   const [topic, setTopic] = useState('');
@@ -154,7 +171,7 @@ function App() {
   }
   async function generate() {
     const title = topic.trim() || 'Fundamentos do Direito';
-    if (mode === 'meu-conteudo' && !content.trim()) { setNotice('Cole seu conteúdo antes de solicitar a organização.'); return; }
+    if (mode === 'roteiro' && !content.trim()) { setNotice('Importe ou cole seu roteiro de tópicos antes de gerar.'); return; }
     setIsGenerating(true); setProjectName(title);
     const detectedTheme = detectDesignProfile(course, title);
     const visualProfile = designProfiles[detectedTheme];
@@ -219,22 +236,38 @@ function App() {
         nextSlides.push({ label: 'Síntese', title: 'SÍNTESE FINAL', body: 'Retome os conceitos centrais e formule sua conclusão com base na leitura das fontes originais.', type: 'quote' });
         setNotice(data.notice + ' Os slides apresentam tópicos curtos; consulte as fontes originais para desenvolver a explicação oral.');
       } else {
-        const paragraphs = content.split(/\n{2,}/).map(part=>part.trim()).filter(Boolean);
-        const points = paragraphs.flatMap(part=>part.split(/\n+|(?<=[.!?])\s+/).map(p=>p.replace(/^[-•*]\s*/, '').trim().slice(0,72)).filter(p=>p.length>12)).slice(0,8);
-        const structure = points.length ? points : paragraphs.slice(0,8);
-        nextSlides = [
-          { label: 'Tema', title: title.toUpperCase(), body: '', type: 'cover' },
-          { label: 'Mapa mental', title: 'VISÃO GERAL', body: structure.slice(0,6).map((p,i)=>(i+1)+'. '+p.slice(0,90)).join('\n'), type: 'mindmap' },
-          { label: 'Roteiro', title: 'SUBTEMAS E PONTOS-CHAVE', body: structure.map((p,i)=>(i+1)+'. '+p.slice(0,100)).join('\n'), type: 'content' },
-          ...structure.map((point,i)=>({
-            label: 'Ponto '+(i+1),
-            title: point.slice(0,44).toUpperCase(),
-            body: '• '+point.slice(0,68),
-            type: ['cards','split','visual','quote','timeline','comparison'][i % 6]
-          })),
-          { label: 'Síntese', title: 'SÍNTESE FINAL', body: 'Retome os pontos centrais e destaque a relação entre os conceitos estudados.', type: 'quote' }
-        ];
-        setNotice('Conteúdo organizado em slides fixos, com tópicos-chave e mapa mental. A sequência preserva o material fornecido.');
+        const lines = content.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+        const sections=[];
+        const headingPattern=/^(?:\d+(?:\.\d+)*[.)]?\s*)?(INTRODUÇÃO|JUSTIFICATIVA|PROBLEMA(?: DE PESQUISA)?|HIPÓTESE(?:S)?|OBJETIVO(?:S)?(?: GERAL| ESPECÍFICOS)?|METODOLOGIA|MATERIAIS E MÉTODOS|REFERENCIAL TEÓRICO|FUNDAMENTAÇÃO TEÓRICA|REVISÃO(?: DA LITERATURA)?|RESULTADOS(?: E DISCUSSÃO)?|DISCUSSÃO|ANÁLISE(?: DOS DADOS)?|CONCLUSÃO|CONSIDERAÇÕES FINAIS|REFERÊNCIAS|CRONOGRAMA|[A-ZÁÉÍÓÚÂÊÔÃÕÇ0-9][A-ZÁÉÍÓÚÂÊÔÃÕÇ0-9 /()_-]{3,})$/i;
+        let section=null;
+        for(const line of lines){
+          const clean=line.replace(/^[-•*▪◦]+\s*/,'').replace(/^\d+[.)]\s*/,'').trim();
+          if(headingPattern.test(clean)&&!/^[-•*]/.test(line)){section={heading:clean.replace(/^\d+(?:\.\d+)*[.)]?\s*/,''),points:[]};sections.push(section);}
+          else if(section)section.points.push(clean.replace(/[.;:]$/,''));
+          else{section={heading:'TÓPICOS-CHAVE',points:[clean]};sections.push(section);}
+        }
+        const prepared=sections.filter(item=>item.heading&&item.points.length);
+        const sourceQuery=[title,...prepared.map(item=>item.heading+' '+item.points.slice(0,3).join(' '))].join(' ').slice(0,190);
+        let research=[];
+        try{const response=await fetch('/api/research/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({course,topic:sourceQuery})});if(response.ok){const data=await response.json();research=data.results||[];}}catch{}
+        const keywordize=value=>String(value||'').replace(/https?:\/\/\S+/g,'').replace(/\([^)]*\)/g,' ').replace(/\s+/g,' ').trim().split(/[;,.:!?]\s+|\s+—\s+/).map(x=>x.trim()).filter(x=>x.length>2).slice(0,7);
+        const opening=prepared.length?prepared.map(item=>item.heading).slice(0,8):['INTRODUÇÃO','OBJETIVOS','METODOLOGIA','RESULTADOS','CONCLUSÃO'];
+        nextSlides=[{label:'Capa',title:title.toUpperCase(),body:'',type:'cover'},{label:'Roteiro',title:'ESTRUTURA DA APRESENTAÇÃO',body:opening.join('\n'),type:'infographic'}];
+        const compositions=['process','infographic','radial','editorial','mindmap','poster','cards','comparison'];
+        prepared.forEach((item,index)=>{
+          const terms=item.points.flatMap(keywordize).filter(Boolean);
+          const unique=[...new Set(terms)].slice(0,7);
+          const linked=research[index%Math.max(research.length,1)];
+          nextSlides.push({label:item.heading.slice(0,28),title:item.heading.toUpperCase(),body:unique.length?unique.join('\n'):'CONCEITOS-CHAVE\nPROCESSOS\nEVIDÊNCIAS',type:compositions[index%compositions.length],references:linked?[{title:linked.title,url:linked.url,source:linked.source,year:linked.year}]:[]});
+        });
+        const resultSection=prepared.find(item=>/RESULTADOS|ANÁLISE|DISCUSSÃO/i.test(item.heading));
+        if(resultSection){
+          const numeric=resultSection.points.map(line=>({label:line.slice(0,34),value:Number((line.match(/\d+(?:[,.]\d+)?/)||[])[0]?.replace(',','.'))})).filter(item=>Number.isFinite(item.value));
+          if(numeric.length>=2)nextSlides.push({label:'Dados',title:'RESULTADOS EM DADOS',body:numeric.slice(0,6).map(item=>item.label+' | '+item.value).join('\n'),type:'chart',chartData:numeric.slice(0,6)});
+        }
+        const sourceNames=[...new Set(research.slice(0,6).map(item=>item.source).filter(Boolean))];
+        setNotice('Roteiro convertido em slides de palavras-chave. Gráficos só serão criados quando houver dados numéricos no arquivo ou em fontes verificáveis. Nenhuma estatística será inventada. Fontes: '+(sourceNames.join(', ')||'nenhuma fonte retornada')+'.');
+      }
       }
       setDesignTheme(detectedTheme); setAccent(visualProfile.accent);
       const illustrated = await applyChosenTopicImages(nextSlides);
@@ -784,10 +817,13 @@ function App() {
         <div className="field-label field-spaced">04 <span>COMO VAMOS TRABALHAR O CONTEÚDO?</span></div>
         <div className="mode-options">
           <button className={mode==='pesquisa'?'mode-card selected':'mode-card'} onClick={()=>setMode('pesquisa')}><span className="mode-icon"><Sparkles/></span><b>Pesquisa na internet</b><small>Busque publicações acadêmicas e encontre caminhos para aprofundar o tema.</small><span className="radio-dot"/></button>
-          <button className={mode==='meu-conteudo'?'mode-card selected':'mode-card'} onClick={()=>setMode('meu-conteudo')}><span className="mode-icon"><BookOpen/></span><b>Meu conteúdo</b><small>Insira seu material para distribuir em uma sequência editável de slides.</small><span className="radio-dot"/></button>
+          <button className={mode==='roteiro'?'mode-card selected':'mode-card'} onClick={()=>setMode('roteiro')}><span className="mode-icon"><BookOpen/></span><b>Arquivo de tópicos</b><small>Envie um roteiro com INTRODUÇÃO, OBJETIVOS, METODOLOGIA, RESULTADOS e palavras-chave. O site transforma cada seção em slides visuais.</small><span className="radio-dot"/></button>
         </div>
-        {mode==='meu-conteudo' && <textarea className="content-input" value={content} onChange={e=>setContent(e.target.value)} placeholder="Cole aqui seu texto, anotações ou material de estudo..."/>}
-        <button className="primary-btn full-btn" onClick={generate} disabled={isGenerating}>{isGenerating ? (mode === 'pesquisa' ? 'Pesquisando fontes...' : 'Organizando conteúdo...') : 'Pesquisar e montar estrutura'} <ArrowRight size={18}/></button>
+        {mode==='roteiro' && <div className="outline-import">
+          <label className="outline-upload"><input type="file" accept=".txt,.md,.csv,.pdf,.docx" onChange={async e=>{const file=e.target.files?.[0];if(!file)return;try{setContent(await extractOutlineFile(file));setNotice('Arquivo carregado. Revise os tópicos antes de gerar.')}catch(error){setNotice(error.message)}}}/><span><BookOpen size={19}/> Importar roteiro PDF, DOCX, TXT ou Markdown</span><small>O arquivo é processado no navegador. Não precisa enviar o TCC completo.</small></label>
+          <textarea className="content-input" value={content} onChange={e=>setContent(e.target.value)} placeholder={'INTRODUÇÃO\n• Contextualização\n• Problema de pesquisa\n\nOBJETIVOS\n• Objetivo geral\n• Objetivos específicos\n\nMETODOLOGIA\n• Tipo de pesquisa\n• Amostra\n• Procedimentos\n\nRESULTADOS\n• Principais achados\n• Gráficos e tabelas necessários'}/>
+        </div>}
+        <button className="primary-btn full-btn" onClick={generate} disabled={isGenerating}>{isGenerating ? (mode === 'pesquisa' ? 'Pesquisando fontes...' : 'Montando apresentação...') : 'Gerar apresentação visual'} <ArrowRight size={18}/></button>
         <p className="privacy-note"><ShieldCheck size={14}/> Você mantém o controle e poderá revisar cada informação.</p><p className="legal-note">A pesquisa consulta bases públicas (OpenAlex, Crossref e Wikipédia) e sugere buscas em portais oficiais. Os resultados não substituem a leitura das fontes originais.</p>
       </div>
     </main>}
