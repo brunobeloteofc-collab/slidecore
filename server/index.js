@@ -174,7 +174,7 @@ app.post('/api/research/search', researchLimiter, async (req, res) => {
               title: item.title || 'Artigo indexado no PubMed',
               snippet: [authors, item.fulljournalname || item.source, item.pubdate, doi ? 'DOI: ' + doi : ''].filter(Boolean).join(' · ') || 'Artigo científico indexado no PubMed.',
               url: 'https://pubmed.ncbi.nlm.nih.gov/' + pmid + '/',
-              source: 'PubMed / NCBI', year: Number(String(item.pubdate || '').match(/\\d{4}/)?.[0]) || null, kind: 'academic'
+              source: 'PubMed / NCBI', year: Number(String(item.pubdate || '').match(/\d{4}/)?.[0]) || null, kind: 'academic'
             });
           }
         }
