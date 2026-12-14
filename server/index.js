@@ -153,6 +153,7 @@ Cada slide deve ter título objetivo e corpo com no máximo 65 palavras. Varie o
       signal: AbortSignal.timeout(60000),
       body: JSON.stringify({
         model: process.env.OPENAI_MODEL || 'gpt-6-luna',
+        store: false,
         instructions,
         input: mode === 'meu-conteudo'
           ? content
