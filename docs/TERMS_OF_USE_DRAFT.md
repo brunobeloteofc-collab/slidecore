@@ -19,10 +19,10 @@ O backup é baixado localmente pelo usuário e não é enviado ao SlideCore.
 A conta é opcional e mantém dados cadastrais e credenciais, não apresentações. O usuário deve fornecer informações corretas, proteger sua senha e comunicar uso indevido. O usuário pode excluir a conta pela interface disponível.
 A disponibilidade dos dados de conta depende do provedor de banco de dados utilizado. Durante a fase inicial, o plano gratuito do Render Postgres tem expiração de 30 dias após a criação, o que pode ocasionar indisponibilidade e perda dos dados se não houver migração prévia.
 
-## 5. Conteúdo do usuário e recursos de IA
-O usuário mantém os direitos que já possui sobre o material fornecido. Ao acionar a IA, autoriza o processamento do tema, texto ou prompt necessário pela OpenAI para executar a solicitação.
+## 5. Conteúdo do usuário e pesquisa
+O usuário mantém os direitos que já possui sobre o material fornecido. Ao pesquisar, o tema e a área informados são enviados a bases públicas, como OpenAlex, Crossref e Wikipédia, para localizar referências. O SlideCore não gera textos por IA nesta versão.
 Não envie dados pessoais sensíveis, documentos sigilosos, informações de clientes, material protegido por segredo profissional ou conteúdo de terceiros sem autorização.
-O conteúdo gerado por IA pode conter erros, omissões, desatualizações e referências incorretas. O usuário deve revisar fatos, legislação, jurisprudência, doutrina, citações, fontes, imagens e formatação antes de utilizar o material.
+Os resultados podem conter erros, omissões, desatualizações ou registros incompletos. O usuário deve abrir as fontes originais e revisar autoria, fatos, legislação, jurisprudência, doutrina, citações e formatação antes de utilizar o material.
 
 ## 6. Uso acadêmico
 O usuário é responsável por observar as regras de sua instituição sobre integridade acadêmica, autoria, direitos autorais, citação e declaração de uso de ferramentas digitais. A plataforma não garante aprovação, nota, originalidade absoluta ou adequação automática às normas de uma instituição.
