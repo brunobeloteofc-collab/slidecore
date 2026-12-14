@@ -107,10 +107,15 @@ app.post('/api/research/search', researchLimiter, async (req, res) => {
   const { course, topic } = parsed.data;
   const query = topic.slice(0, 200);
   const encoded = encodeURIComponent(query);
+  const disciplineText = (course + ' ' + topic).toLowerCase();
+  const healthTrack = /biomed|farmac|medicina|enferm|saúde|saude|nutrição|nutricao|biolog|análises clínicas|analises clinicas/.test(disciplineText);
+  const techTrack = /\bti\b|tecnologia|computação|computacao|informática|informatica|software|engenharia de software|cibersegurança/.test(disciplineText);
+  const accountingTrack = /contabil|contábil|auditoria|custos|tribut|finanças|financas/.test(disciplineText);
   const requests = [
-    fetch('https://api.openalex.org/works?search=' + encoded + '&per-page=6&sort=relevance_score:desc', { signal: AbortSignal.timeout(12000), headers: { 'User-Agent': 'SlideCore/1.0 (academic research)' } }),
-    fetch('https://api.crossref.org/works?query=' + encoded + '&rows=6&select=title,author,published,URL,abstract,type,container-title', { signal: AbortSignal.timeout(12000), headers: { 'User-Agent': 'SlideCore/1.0 (academic research)' } }),
-    fetch('https://pt.wikipedia.org/w/api.php?action=query&list=search&srsearch=' + encodeURIComponent(topic) + '&srlimit=5&format=json&origin=*', { signal: AbortSignal.timeout(10000) })
+    fetch('https://api.openalex.org/works?search=' + encoded + '&per-page=8&sort=relevance_score:desc', { signal: AbortSignal.timeout(12000), headers: { 'User-Agent': 'SlideCore/1.0 (academic research)' } }),
+    fetch('https://api.crossref.org/works?query=' + encoded + '&rows=8&select=title,author,published,URL,abstract,type,container-title', { signal: AbortSignal.timeout(12000), headers: { 'User-Agent': 'SlideCore/1.0 (academic research)' } }),
+    fetch('https://www.googleapis.com/books/v1/volumes?q=' + encoded + '&maxResults=5&printType=books', { signal: AbortSignal.timeout(10000) }),
+    ...(healthTrack ? [fetch('https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=' + encoded + '&retmax=8&retmode=json', { signal: AbortSignal.timeout(12000) })] : [])
   ];
   const settled = await Promise.allSettled(requests);
   const results = [];
@@ -141,29 +146,76 @@ app.post('/api/research/search', researchLimiter, async (req, res) => {
   } else errors.push('Crossref indisponível');
   if (settled[2].status === 'fulfilled' && settled[2].value.ok) {
     const data = await settled[2].value.json();
-    for (const item of data.query?.search || []) {
+    for (const item of data.items || []) {
+      const volume = item.volumeInfo || {};
+      const isbn = volume.industryIdentifiers?.[0]?.identifier;
       results.push({
-        title: item.title, snippet: cleanText(item.snippet), url: 'https://pt.wikipedia.org/wiki/' + encodeURIComponent(item.title.replace(/ /g, '_')),
-        source: 'Wikipédia', year: null, kind: 'encyclopedia'
+        title: volume.title || 'Livro acadêmico',
+        snippet: [volume.authors?.slice(0,3).join(', '), volume.publisher, volume.publishedDate, volume.description].filter(Boolean).join(' · ').slice(0,650) || 'Registro bibliográfico de livro. Confira edição e disponibilidade.',
+        url: volume.infoLink || (isbn ? 'https://books.google.com/books?vid=ISBN' + isbn : ''),
+        source: 'Google Books', year: Number(String(volume.publishedDate || '').slice(0,4)) || null, kind: 'book'
       });
     }
-  } else errors.push('Wikipédia indisponível');
+  } else errors.push('Google Books indisponível');
+  if (healthTrack && settled[3]?.status === 'fulfilled' && settled[3].value.ok) {
+    const data = await settled[3].value.json();
+    for (const pmid of data.esearchresult?.idlist || []) {
+      results.push({ title: 'Registro PubMed PMID ' + pmid, snippet: 'Artigo indexado na base biomédica PubMed. Consulte o registro para autores, resumo, periódico e disponibilidade do texto completo.', url: 'https://pubmed.ncbi.nlm.nih.gov/' + pmid + '/', source: 'PubMed / NCBI', year: null, kind: 'academic' });
+    }
+  } else if (healthTrack) errors.push('PubMed indisponível');
 
   const unique = [...new Map(results.filter(item => item.url).map(item => [item.url, item])).values()].slice(0, 12);
-  const officialSearches = /direito|jurídic|processo|penal|constitucional|civil|administrativo/i.test(course + ' ' + topic)
-    ? [
-      { title: 'Legislação federal · Portal Planalto', url: 'https://www.google.com/search?q=' + encodeURIComponent('site:planalto.gov.br ' + topic), source: 'Busca oficial sugerida' },
-      { title: 'Supremo Tribunal Federal', url: 'https://www.google.com/search?q=' + encodeURIComponent('site:portal.stf.jus.br ' + topic), source: 'Busca oficial sugerida' },
-      { title: 'Superior Tribunal de Justiça', url: 'https://www.google.com/search?q=' + encodeURIComponent('site:stj.jus.br ' + topic), source: 'Busca oficial sugerida' },
-      { title: 'Câmara dos Deputados', url: 'https://www.google.com/search?q=' + encodeURIComponent('site:camara.leg.br ' + topic), source: 'Busca oficial sugerida' },
-      { title: 'Senado Federal', url: 'https://www.google.com/search?q=' + encodeURIComponent('site:senado.leg.br ' + topic), source: 'Busca oficial sugerida' }
-    ] : [
-      { title: 'Busca em fontes governamentais', url: 'https://www.google.com/search?q=' + encodeURIComponent('site:gov.br ' + topic), source: 'Busca oficial sugerida' },
-      { title: 'Busca em SciELO', url: 'https://www.google.com/search?q=' + encodeURIComponent('site:scielo.br ' + topic), source: 'Busca acadêmica sugerida' }
+  const siteSearch = (title, domain, label = 'Fonte institucional') => ({
+    title, url: 'https://www.google.com/search?q=' + encodeURIComponent('site:' + domain + ' ' + topic),
+    source: label, kind: 'official'
+  });
+  let officialSearches;
+  if (/direito|jurídic|processo|penal|constitucional|civil|administrativo/i.test(disciplineText)) {
+    officialSearches = [
+      siteSearch('Legislação federal · Portal Planalto','planalto.gov.br'),
+      siteSearch('Supremo Tribunal Federal','portal.stf.jus.br'),
+      siteSearch('Superior Tribunal de Justiça','stj.jus.br'),
+      siteSearch('Câmara dos Deputados','camara.leg.br'),
+      siteSearch('Senado Federal','senado.leg.br')
     ];
+  } else if (healthTrack) {
+    officialSearches = [
+      siteSearch('ANVISA · legislação, medicamentos e alertas','gov.br/anvisa'),
+      siteSearch('Ministério da Saúde · protocolos e publicações','gov.br/saude'),
+      siteSearch('Fiocruz · pesquisa e publicações','fiocruz.br'),
+      siteSearch('PubMed · literatura biomédica','pubmed.ncbi.nlm.nih.gov','Base científica'),
+      siteSearch('SciELO · periódicos científicos','scielo.br','Base científica'),
+      siteSearch('Farmacopeia Brasileira · ANVISA','gov.br/anvisa','Referência técnica')
+    ];
+  } else if (techTrack) {
+    officialSearches = [
+      siteSearch('NIST · padrões e publicações técnicas','nist.gov'),
+      siteSearch('OWASP · segurança de aplicações','owasp.org'),
+      siteSearch('MDN · documentação web','developer.mozilla.org'),
+      siteSearch('W3C · padrões da web','w3.org'),
+      siteSearch('RFC Editor · padrões de internet','rfc-editor.org'),
+      siteSearch('Cetic.br · indicadores de TIC','cetic.br')
+    ];
+  } else if (accountingTrack) {
+    officialSearches = [
+      siteSearch('Conselho Federal de Contabilidade · NBC','cfc.org.br'),
+      siteSearch('Comitê de Pronunciamentos Contábeis','cpc.org.br'),
+      siteSearch('CVM · normas contábeis','conteudo.cvm.gov.br'),
+      siteSearch('Receita Federal · legislação e orientações','gov.br/receitafederal'),
+      siteSearch('Banco Central · normas e estatísticas','bcb.gov.br'),
+      siteSearch('Tesouro Nacional · contabilidade pública','gov.br/tesouronacional')
+    ];
+  } else {
+    officialSearches = [
+      siteSearch('Portal de publicações e dados governamentais','gov.br'),
+      siteSearch('SciELO · periódicos científicos','scielo.br','Base científica'),
+      siteSearch('OpenAlex · literatura acadêmica','openalex.org','Base científica'),
+      siteSearch('Portal de Periódicos CAPES','periodicos.capes.gov.br','Base científica')
+    ];
+  }
   res.json({
     query, results: unique, suggestedSearches: officialSearches,
-    providers: ['OpenAlex', 'Crossref', 'Wikipédia'],
+    providers: ['OpenAlex', 'Crossref', 'Google Books', ...(healthTrack ? ['PubMed / NCBI'] : [])],
     notice: unique.length ? 'Resultados localizados em bases públicas. Abra e confira cada fonte antes de utilizar.' : 'As bases consultadas não retornaram resultados. Use as buscas sugeridas para ampliar a pesquisa.',
     partial: errors.length > 0, unavailable: errors
   });
