@@ -43,5 +43,8 @@ jobs:
         run: node --check server/index.js
       - name: Validate Prisma schema
         run: DATABASE_URL=postgresql://user:pass@localhost:5432/slidecore npx prisma validate
+      - name: Smoke test API startup
+        run: |
+          JWT_SECRET=ci-only-secret-that-is-long-enough-123456 DATABASE_URL=postgresql://user:pass@localhost:5432/slidecore APP_ORIGIN=http://localhost:5173 node -e "import('./server/index.js').then(() => setTimeout(() => process.exit(0), 500)).catch(error => { console.error(error); process.exit(1); })"
       - name: Build production bundle
         run: npm run build
