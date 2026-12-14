@@ -514,15 +514,15 @@ function App() {
     const selection = window.getSelection();
     if (!editor || !selection || !selection.rangeCount) return;
     const range = selection.getRangeAt(0);
-    if (editor.contains(range.commonAncestorContainer) && !range.collapsed) selectionRange.current = range.cloneRange();
+    if (editor.contains(range.commonAncestorContainer) && !range.collapsed) selectionRange.current = { range: range.cloneRange(), slideIndex: active };
   }
   function restoreTextSelection() {
     const editor = document.getElementById('slide-rich-body');
     const selection = window.getSelection();
-    if (!editor || !selection || !selectionRange.current) return false;
+    if (!editor || !selection || !selectionRange.current || selectionRange.current.slideIndex !== active) return false;
     editor.focus();
     selection.removeAllRanges();
-    selection.addRange(selectionRange.current);
+    selection.addRange(selectionRange.current.range);
     return true;
   }
   function formatSelection(command, value = null) {
@@ -546,7 +546,7 @@ function App() {
     updated.selectNodeContents(wrapper);
     selection.removeAllRanges();
     selection.addRange(updated);
-    selectionRange.current = updated.cloneRange();
+    selectionRange.current = { range: updated.cloneRange(), slideIndex: active };
     changeBodyHtml(editor.innerHTML);
   }
   function changeBodyHtml(html) { updateSlide('bodyHtml',html); updateSlide('body',new DOMParser().parseFromString(html,'text/html').body.innerText); }
