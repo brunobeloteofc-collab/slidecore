@@ -192,6 +192,15 @@ function App() {
       setNotice('Projeto excluído da nuvem.');
     } catch (error) { setNotice(error.message); }
   }
+  async function deleteAccount() {
+    if (!window.confirm('Excluir permanentemente sua conta e todos os projetos sincronizados? Esta ação não pode ser desfeita.')) return;
+    try {
+      const response = await fetch('/api/auth/me', { method: 'DELETE', headers: { Authorization: 'Bearer ' + authToken } });
+      if (!response.ok && response.status !== 204) throw new Error('Não foi possível excluir a conta.');
+      signOut();
+      setNotice('Conta e projetos em nuvem excluídos.');
+    } catch (error) { setNotice(error.message); }
+  }
   function signOut() {
     localStorage.removeItem('slidecore-token'); setAuthToken(''); setAuthUser(null);
     setCloudProjects([]); setCloudProjectId(''); setAuthOpen(false);
@@ -464,7 +473,7 @@ function App() {
         {authUser ? <>
           <p className="account-welcome">Olá, {authUser.name}. Seus projetos ficam sincronizados na sua conta.</p>
           <div className="cloud-project-list">{cloudProjects.length ? cloudProjects.map(project=><div className="cloud-project-item" key={project.id}><button className="cloud-project-open" onClick={()=>openCloudProject(project.id)}><span><b>{project.title}</b><small>{project.course} · Atualizado {new Date(project.updatedAt).toLocaleDateString('pt-BR')}</small></span><ChevronRight size={16}/></button><button className="cloud-project-delete" title="Excluir projeto" aria-label="Excluir projeto" onClick={()=>deleteCloudProject(project.id)}><Trash2 size={14}/></button></div>) : <p>Nenhum projeto na nuvem ainda. Abra uma apresentação e clique em “Salvar na nuvem”.</p>}</div>
-          <button className="ghost-btn signout-btn" onClick={signOut}>Sair da conta</button>
+          <div className="account-danger-actions"><button className="ghost-btn signout-btn" onClick={signOut}>Sair da conta</button><button className="delete-account-btn" onClick={deleteAccount}>Excluir conta e projetos</button></div>
         </> : <>
           <form className="account-form" onSubmit={submitAuth}>
             {authMode==='register' && <label>Seu nome<input required minLength="2" maxLength="80" value={authName} onChange={e=>setAuthName(e.target.value)} placeholder="Como podemos chamar você?"/></label>}
