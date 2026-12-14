@@ -47,6 +47,8 @@ function App() {
       .catch(() => { localStorage.removeItem('slidecore-token'); setAuthToken(''); setAuthUser(null); });
   }, [authToken]);
 
+  useEffect(() => { localStorage.removeItem('slidecore-project-v1'); }, []);
+
   useEffect(() => {
     const discardOnExit = () => { setSlides([]); setContent(''); setTopic(''); setProjectName('Minha apresentação'); };
     window.addEventListener('pagehide', discardOnExit);
@@ -69,7 +71,6 @@ function App() {
       return;
     }
     setIsGenerating(true);
-    setCloudProjectId('');
     setProjectName(title);
     try {
       const response = await fetch('/api/ai/structure', {
