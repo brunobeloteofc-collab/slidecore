@@ -87,6 +87,32 @@ function App() {
     const next = slides.filter((_, i) => i !== active);
     setSlides(next); setActive(Math.max(0, active - 1));
   }
+  function exportProjectBackup() {
+    const data = { format: 'slidecore-project', version: 1, projectName, course, topic, accent, slides, exportedAt: new Date().toISOString() };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = 'slidecore-projeto.json'; a.click();
+    URL.revokeObjectURL(url);
+    setNotice('Cópia de segurança do projeto exportada.');
+  }
+  function importProjectBackup(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(String(reader.result || '{}'));
+        if (data.format !== 'slidecore-project' || !Array.isArray(data.slides) || !data.slides.length) throw new Error('Formato inválido');
+        setSlides(data.slides); setProjectName(data.projectName || 'Projeto importado');
+        setCourse(data.course || 'Direito Penal'); setTopic(data.topic || '');
+        setAccent(data.accent || '42D9F5'); setActive(0);
+        setNotice('Projeto importado e salvo neste dispositivo.');
+      } catch { setNotice('Não foi possível importar. Selecione um backup SlideCore válido.'); }
+      event.target.value = '';
+    };
+    reader.readAsText(file);
+  }
+
   function exportPDF() {
     const pdf = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
     const pageW = pdf.internal.pageSize.getWidth();
@@ -263,7 +289,7 @@ function App() {
     </main>}
 
     {screen === 'editor' && <main className="editor-shell">
-      <div className="editor-top"><button className="brand compact" onClick={()=>setScreen('home')}><span className="brand-mark"><Layers3 size={18}/></span><span className="brand-word">slidecore<span className="brand-dot">.</span><small>BY BRUNO BELOTE</small></span></button><div className="editor-doc"><span className="save-indicator"/> {projectName} <small>{savedAt ? 'Salvo neste dispositivo às ' + savedAt : 'Salvando...'}</small></div><div className="editor-actions"><button className="ghost-btn" onClick={()=>setScreen('create')}>Configurações</button><button className="ghost-btn" onClick={exportPDF}><FileDown size={15}/> PDF</button><button className="primary-btn small-btn" onClick={exportPowerPoint}><Download size={15}/> PowerPoint</button></div></div>
+      <div className="editor-top"><button className="brand compact" onClick={()=>setScreen('home')}><span className="brand-mark"><Layers3 size={18}/></span><span className="brand-word">slidecore<span className="brand-dot">.</span><small>BY BRUNO BELOTE</small></span></button><div className="editor-doc"><span className="save-indicator"/> {projectName} <small>{savedAt ? 'Salvo neste dispositivo às ' + savedAt : 'Salvando...'}</small></div><div className="editor-actions"><input id="project-import" type="file" accept="application/json,.json" hidden onChange={importProjectBackup}/><button className="ghost-btn" onClick={()=>document.getElementById('project-import')?.click()}>Abrir backup</button><button className="ghost-btn" onClick={exportProjectBackup}>Backup</button><button className="ghost-btn" onClick={()=>setScreen('create')}>Configurações</button><button className="ghost-btn" onClick={exportPDF}><FileDown size={15}/> PDF</button><button className="primary-btn small-btn" onClick={exportPowerPoint}><Download size={15}/> PowerPoint</button></div></div>
       <div className="editor-layout">
         <aside className="slide-sidebar"><div className="sidebar-title">SLIDES <span>{slides.length}</span></div>{slides.map((s,i)=><button key={i} onClick={()=>setActive(i)} className={active===i?'slide-thumb active':'slide-thumb'}><span className="thumb-number">{String(i+1).padStart(2,'0')}</span><div className="thumb-preview"><b>{s.title}</b><i/><i/></div><small>{s.label}</small></button>)}<button className="add-slide" onClick={addSlide}><Plus size={15}/> Adicionar slide</button></aside>
         <section className="canvas-area"><div className="canvas-toolbar"><span><span className="live-dot"/> EDITOR DE APRESENTAÇÃO</span><span>FORMATO 16:9 · {progress}% DA SEQUÊNCIA</span></div>
