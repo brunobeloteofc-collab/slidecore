@@ -37,7 +37,7 @@ app.use(cors({
   methods: ['GET', 'POST', 'PUT', 'DELETE'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
-app.use(express.json({ limit: '5mb' }));
+app.use(express.json({ limit: '6mb' }));
 
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 12, standardHeaders: 'draft-8', legacyHeaders: false });
 const apiLimiter = rateLimit({ windowMs: 60 * 1000, limit: 120, standardHeaders: 'draft-8', legacyHeaders: false });
@@ -57,7 +57,7 @@ const slideSchema = z.object({
   title: z.string().max(300).default(''),
   body: z.string().max(12000).default(''),
   type: z.enum(['cover', 'content', 'cards', 'quote', 'timeline', 'comparison']).default('content'),
-  image: z.string().max(1600000).optional().default('')
+  image: z.string().max(3500000).optional().default('')
 });
 const projectSchema = z.object({
   title: z.string().trim().min(1).max(140),
