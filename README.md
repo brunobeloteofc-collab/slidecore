@@ -14,7 +14,7 @@ Plataforma web de criação de apresentações acadêmicas. O primeiro recorte a
 
 ## Executar localmente
 
-Requisitos: Node.js 20+ e PostgreSQL.
+Requisitos: Node.js 22+ e PostgreSQL.
 
 1. Copie o arquivo de ambiente antes da instalação:
 
