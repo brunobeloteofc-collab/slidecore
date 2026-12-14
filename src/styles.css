@@ -439,7 +439,7 @@
 .visual-library-items{display:flex;flex-wrap:wrap;gap:6px}
 .visual-library-items button{width:34px;height:34px;border:1px solid rgba(132,177,219,.2);border-radius:7px;background:#0d233b;color:#fff;font-size:17px;cursor:pointer}
 .visual-library small{display:block;margin-top:9px;color:#819bb6;font-size:9px;line-height:1.5}
-.slide-canvas .rich-body{font-family:var(--slide-font);font-size:var(--slide-size);color:var(--slide-text)}
+
 @media(max-width:650px){
  .slide-editor-tools{margin:12px 0 4px;padding:12px}
  .slide-tools-heading{flex-wrap:wrap}
