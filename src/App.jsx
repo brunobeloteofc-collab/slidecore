@@ -126,7 +126,7 @@ function App() {
     event.preventDefault();
     try {
       const endpoint = authMode === 'register' ? '/api/auth/register' : '/api/auth/login';
-      const payload = authMode === 'register' ? { name: authName, email: authEmail, password: authPassword } : { email: authEmail, password: authPassword };
+      const payload = authMode === 'register' ? { name: authName, email: authEmail, password: authPassword, acceptedTerms: true } : { email: authEmail, password: authPassword };
       const response = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Não foi possível autenticar.');
@@ -445,7 +445,7 @@ function App() {
 
         <section className="closing-cta"><div className="closing-orb"/><span className="eyebrow">SUA PRÓXIMA APRESENTAÇÃO COMEÇA AQUI</span><h2>Uma boa ideia merece<br/>ser bem apresentada.</h2><button className="primary-btn" onClick={()=>startBuilder()}>Começar agora <ArrowRight size={18}/></button></section>
       </main>
-      <footer><div className="footer-brand">SLIDECORE <span>| BY BRUNO BELOTE</span></div><span>Construído para transformar conhecimento em comunicação.</span><span>© 2026 SlideCore</span></footer>
+      <footer><div className="footer-brand">SLIDECORE <span>| BY BRUNO BELOTE</span></div><span>Construído para transformar conhecimento em comunicação.</span><nav className="footer-legal"><a href="/privacidade.html">Privacidade</a><a href="/termos.html">Termos de uso</a></nav><span>© 2026 SlideCore</span></footer>
     </>}
 
     {screen === 'create' && <main className="workspace create-workspace">
@@ -505,6 +505,7 @@ function App() {
             {authMode==='register' && <label>Seu nome<input required minLength="2" maxLength="80" value={authName} onChange={e=>setAuthName(e.target.value)} placeholder="Como podemos chamar você?"/></label>}
             <label>E-mail<input required type="email" value={authEmail} onChange={e=>setAuthEmail(e.target.value)} placeholder="voce@email.com"/></label>
             <label>Senha<input required type="password" minLength={authMode==='register'?10:1} maxLength="128" value={authPassword} onChange={e=>setAuthPassword(e.target.value)} placeholder={authMode==='register'?'Mínimo de 10 caracteres':'Sua senha'}/></label>
+            {authMode==='register' && <label className="terms-acceptance"><input type="checkbox" required/> <span>Li e aceito os <a href="/termos.html" target="_blank" rel="noreferrer">Termos de Uso</a> e a <a href="/privacidade.html" target="_blank" rel="noreferrer">Política de Privacidade</a>.</span></label>}
             <button className="primary-btn full-btn" type="submit">{authMode==='register'?'Criar conta':'Entrar'} <ArrowRight size={16}/></button>
           </form>
           <button className="account-switch" onClick={()=>setAuthMode(authMode==='register'?'login':'register')}>{authMode==='register'?'Já tenho uma conta. Entrar':'Ainda não tem conta? Criar gratuitamente'}</button>
