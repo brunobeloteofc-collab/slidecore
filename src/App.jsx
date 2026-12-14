@@ -112,6 +112,24 @@ function App() {
   const [aiAvailable, setAiAvailable] = useState(false);
   const [aiImageLoading, setAiImageLoading] = useState(false);
   const [aiImagePrompt, setAiImagePrompt] = useState('');
+  const [paletteChoice, setPaletteChoice] = useState('oceano');
+  const [artStyleChoice, setArtStyleChoice] = useState('academico');
+  const [workshopTopics, setWorkshopTopics] = useState([]);
+  const [workshopIndex, setWorkshopIndex] = useState(0);
+  const [workshopVariants, setWorkshopVariants] = useState([]);
+  const [workshopSlides, setWorkshopSlides] = useState([]);
+  const [workshopNotes, setWorkshopNotes] = useState('');
+  const [workshopLoading, setWorkshopLoading] = useState(false);
+  const palettes = {
+    oceano: { name:'Oceano', background:'0B2038', accent:'42D9F5', text:'F4F7FC' },
+    lavanda: { name:'Lavanda', background:'211A3A', accent:'B7A0FF', text:'F7F3FF' },
+    floresta: { name:'Floresta', background:'102D29', accent:'79D7A5', text:'F1FFF7' },
+    areia: { name:'Areia', background:'F1E8D8', accent:'B66A3C', text:'20242B' },
+    rubi: { name:'Rubi', background:'321B29', accent:'F08AA5', text:'FFF4F6' },
+    monocromatica: { name:'Monocromática', background:'17191D', accent:'D8DEE8', text:'F7F8FA' },
+    solar: { name:'Solar', background:'2B2416', accent:'F4C45E', text:'FFF9E9' }
+  };
+
   useEffect(() => { fetch('/api/ai/status').then(r => r.json()).then(data => setAiAvailable(Boolean(data.available))).catch(() => setAiAvailable(false)); }, []);
 
   useEffect(() => {
@@ -205,137 +223,113 @@ function App() {
   }
   async function generate() {
     const title = topic.trim() || 'Fundamentos do Direito';
-    if (mode === 'roteiro' && !content.trim()) { setNotice('Importe ou cole seu roteiro de tópicos antes de gerar.'); return; }
-    setIsGenerating(true); setGenerationStage('Pesquisando fontes acadêmicas e oficiais…'); setProjectName(title);
+    if (mode === 'roteiro' && !content.trim()) { setNotice('Importe ou cole seu roteiro de tópicos antes de continuar.'); return; }
+    if (!aiAvailable) { setNotice('A inteligência artificial está indisponível no momento. Tente novamente mais tarde.'); return; }
+    setIsGenerating(true);
+    setGenerationStage('Organizando os tópicos para a criação colaborativa…');
+    setProjectName(title);
     const detectedTheme = detectDesignProfile(course, title);
     const visualProfile = designProfiles[detectedTheme];
     try {
-      let nextSlides;
-      if (mode === 'pesquisa') {
-        const response = await fetch('/api/research/search', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ course, topic: title })
-        });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || 'Não foi possível pesquisar agora.');
-        const found = data.results || [];
-        setGenerationStage('A IA está analisando o tema e desenhando a sequência visual…');
-        if (!aiAvailable) throw new Error('A IA não está disponível no servidor. Verifique a configuração da Cloudflare.');
-        const aiResponse = await fetch('/api/ai/compose', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            course, topic: title, sections: [],
-            research: found.slice(0, 10).map(item => ({
-              title: item.title, source: item.source, year: item.year,
-              snippet: String(item.snippet || '').slice(0, 650)
-            }))
-          })
-        });
-        const aiData = await aiResponse.json();
-        if (!aiResponse.ok) throw new Error(aiData.error || 'A IA não conseguiu planejar a apresentação.');
-        const plan = (aiData.slides || []).slice(0, 9);
-        if (plan.length < 3) throw new Error('A IA retornou poucos tópicos para montar uma apresentação consistente.');
-        nextSlides = [
-          { label: 'Tema', title: title.toUpperCase(), body: '', type: 'cover', visualStyle: plan[0].visualStyle || 'cinematic' }
-        ];
-        plan.forEach((item, i) => {
-          const linked = found[i % Math.max(found.length, 1)];
-          const chartData = Array.isArray(item.chartData) ? item.chartData.slice(0, 6) : [];
-          nextSlides.push({
-            label: item.heading.slice(0, 28), title: item.heading.toUpperCase(),
-            body: (item.keywords || []).slice(0, 5).join('\n'),
-            type: item.composition,
-            visualStyle: item.visualStyle,
-            visualPrompt: item.visualPrompt || '',
-            references: linked ? [{ title: linked.title, url: linked.url, source: linked.source, year: linked.year }] : []
-          });
-        });
-        setGenerationStage('A IA está gerando ilustrações para os slides que precisam de apoio visual…');
-        let generatedImages = 0;
-        for (let i = 2; i < nextSlides.length && generatedImages < 2; i++) {
-          const slide = nextSlides[i];
-          if (!slide.visualPrompt || slide.type === 'chart' || slide.type === 'mindmap') continue;
-          try {
-            const imageResponse = await fetch('/api/ai/image', {
-              method: 'POST', headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ prompt: slide.visualPrompt, topic: course + ' · ' + title })
-            });
-            const imageData = await imageResponse.json();
-            if (imageResponse.ok && imageData.image) {
-              nextSlides[i] = { ...slide, image: imageData.image, imageCredit: {
-                title: 'Imagem gerada por IA', artist: 'Cloudflare Workers AI · FLUX.1 schnell',
-                license: 'Imagem gerada artificialmente',
-                page: 'https://developers.cloudflare.com/workers-ai/models/flux-1-schnell/'
-              }};
-              generatedImages++;
-            }
-          } catch { /* Se a imagem falhar, o slide mantém sua composição visual vetorial. */ }
-        }
-        setGenerationStage('Finalizando a composição visual e preparando o editor…');
-        setNotice(data.notice + ' A IA definiu a sequência, os formatos visuais e os recursos de cada slide. Revise o conteúdo e as fontes.');
-      } else {
+      let prepared = [];
+      if (mode === 'roteiro') {
         const lines = content.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
-        const sections=[];
         const headingPattern=/^(?:\d+(?:\.\d+)*[.)]?\s*)?(INTRODUÇÃO|JUSTIFICATIVA|PROBLEMA(?: DE PESQUISA)?|HIPÓTESE(?:S)?|OBJETIVO(?:S)?(?: GERAL| ESPECÍFICOS)?|METODOLOGIA|MATERIAIS E MÉTODOS|REFERENCIAL TEÓRICO|FUNDAMENTAÇÃO TEÓRICA|REVISÃO(?: DA LITERATURA)?|RESULTADOS(?: E DISCUSSÃO)?|DISCUSSÃO|ANÁLISE(?: DOS DADOS)?|CONCLUSÃO|CONSIDERAÇÕES FINAIS|REFERÊNCIAS|CRONOGRAMA|[A-ZÁÉÍÓÚÂÊÔÃÕÇ0-9][A-ZÁÉÍÓÚÂÊÔÃÕÇ0-9 /()_-]{3,})$/i;
         let section=null;
         for(const line of lines){
           const clean=line.replace(/^[-•*▪◦]+\s*/,'').replace(/^\d+[.)]\s*/,'').trim();
-          if(headingPattern.test(clean)&&!/^[-•*]/.test(line)){section={heading:clean.replace(/^\d+(?:\.\d+)*[.)]?\s*/,''),points:[]};sections.push(section);}
+          if(headingPattern.test(clean)&&!/^[-•*]/.test(line)){section={heading:clean.replace(/^\d+(?:\.\d+)*[.)]?\s*/,''),points:[]};prepared.push(section);}
           else if(section)section.points.push(clean.replace(/[.;:]$/,''));
-          else{section={heading:'TÓPICOS-CHAVE',points:[clean]};sections.push(section);}
+          else {section={heading:'TÓPICOS-CHAVE',points:[clean]};prepared.push(section);}
         }
-        const prepared=sections.filter(item=>item.heading&&item.points.length);
-        const sourceQuery=[title,...prepared.map(item=>item.heading+' '+item.points.slice(0,3).join(' '))].join(' ').slice(0,190);
-        let research=[];
-        try{const response=await fetch('/api/research/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({course,topic:sourceQuery})});if(response.ok){const data=await response.json();research=data.results||[];}}catch{}
-        let aiCompositions=[];
-        if(prepared.length && aiAvailable){
-          try{
-            const aiResponse=await fetch('/api/ai/compose',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-              course,topic:title,
-              sections:prepared.map(item=>({heading:item.heading,points:item.points.slice(0,14)})),
-              research:[]
-            })});
-            if(aiResponse.ok){const aiData=await aiResponse.json();aiCompositions=aiData.slides||[];}
-          }catch{ /* A pesquisa e a estrutura local continuam disponíveis sem IA. */ }
-        }
-        const keywordize=value=>String(value||'').replace(/https?:\/\/\S+/g,'').replace(/\([^)]*\)/g,' ').replace(/\s+/g,' ').trim().split(/[;,.:!?]\s+|\s+—\s+/).map(x=>x.trim()).filter(x=>x.length>2).slice(0,7);
-        const opening=prepared.length?prepared.map(item=>item.heading).slice(0,8):['INTRODUÇÃO','OBJETIVOS','METODOLOGIA','RESULTADOS','CONCLUSÃO'];
-        const artDirections=['editorial','cinematic','blueprint','botanical','swiss','brutalist','minimal'];
-        nextSlides=[{label:'Capa',title:title.toUpperCase(),body:'',type:'cover',visualStyle:artDirections[detectedTheme==='health'?3:detectedTheme==='technology'?2:detectedTheme==='law'?0:4]},{label:'Roteiro',title:'ESTRUTURA DA APRESENTAÇÃO',body:opening.join('\n'),type:'infographic',visualStyle:'swiss'}];
-        const compositions=['process','infographic','radial','editorial','mindmap','poster','cards','comparison'];
-        prepared.forEach((section,index)=>{
-          const aiPlan=aiCompositions[index]||{};
-          const linked=research[index%Math.max(research.length,1)];
-          // O roteiro enviado pelo estudante é a fonte de verdade: a IA só escolhe a linguagem visual.
-          // Títulos e tópicos não podem ser substituídos por assuntos que não constem no arquivo.
-          const terms=[...new Set(section.points.flatMap(keywordize).filter(Boolean))].slice(0,5);
-          const body=terms.length?terms.join('\n'):'CONCEITOS-CHAVE';
-          const composition=aiPlan.composition&&compositions.includes(aiPlan.composition)?aiPlan.composition:compositions[index%compositions.length];
-          nextSlides.push({
-            label:section.heading.slice(0,28),title:section.heading.toUpperCase(),body,
-            type:composition,visualStyle:aiPlan.visualStyle||artDirections[(index+1)%artDirections.length],
-            references:linked?[{title:linked.title,url:linked.url,source:linked.source,year:linked.year}]:[]
-          });
-        });
-        const resultSection=prepared.find(item=>/RESULTADOS|ANÁLISE|DISCUSSÃO/i.test(item.heading));
-        if(resultSection){
-          const numeric=resultSection.points.map(line=>({label:line.slice(0,34),value:Number((line.match(/\d+(?:[,.]\d+)?/)||[])[0]?.replace(',','.'))})).filter(item=>Number.isFinite(item.value));
-          if(numeric.length>=2)nextSlides.push({label:'Dados',title:'RESULTADOS EM DADOS',body:numeric.slice(0,6).map(item=>item.label+' | '+item.value).join('\n'),type:'chart',chartData:numeric.slice(0,6)});
-        }
-        const sourceNames=[...new Set(research.slice(0,6).map(item=>item.source).filter(Boolean))];
-        setNotice('Roteiro convertido em slides de palavras-chave. Gráficos só serão criados quando houver dados numéricos no arquivo ou em fontes verificáveis. Nenhuma estatística será inventada. Fontes: '+(sourceNames.join(', ')||'nenhuma fonte retornada')+'.');
+        prepared=prepared.filter(item=>item.heading&&item.points.length).slice(0,18);
+      } else {
+        setGenerationStage('A IA está organizando os eixos do tema…');
+        const response=await fetch('/api/research/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({course,topic:title})});
+        const researchData=await response.json();
+        if(!response.ok) throw new Error(researchData.error||'Não foi possível pesquisar o tema.');
+        const responseAI=await fetch('/api/ai/compose',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+          course,topic:title,sections:[],research:(researchData.results||[]).slice(0,10).map(item=>({title:item.title,source:item.source,year:item.year,snippet:String(item.snippet||'').slice(0,500)}))
+        })});
+        const aiData=await responseAI.json();
+        if(!responseAI.ok) throw new Error(aiData.error||'Não foi possível organizar os tópicos.');
+        prepared=(aiData.slides||[]).slice(0,9).map(item=>({heading:item.heading,points:item.keywords||[],composition:item.composition,visualStyle:item.visualStyle,visualPrompt:item.visualPrompt}));
+        if(prepared.length<3) throw new Error('A IA retornou poucos tópicos. Tente detalhar mais o tema.');
       }
-      setDesignTheme(detectedTheme); setAccent(visualProfile.accent);
-      const illustrated = await applyChosenTopicImages(nextSlides);
-      setSlides(illustrated); setProjectName(title); setTopicImages([]); setSelectedTopicImages([]);
-    } catch (error) {
-      setDesignTheme(detectedTheme); setAccent(visualProfile.accent);
-      setSlides([{ label: 'Capa', title: title.toUpperCase(), body: '', type: 'cover' },
-        { label: 'Desenvolvimento', title: 'Pontos fundamentais', body: 'Desenvolva os principais conceitos e acrescente referências verificadas.', type: 'cards' },
-        { label: 'Conclusão', title: 'Síntese e reflexão', body: 'Retome a questão central e apresente uma conclusão fundamentada.', type: 'content' }]);
-      setNotice(error.message + ' Foi criada uma estrutura inicial editável.');
-    } finally { setActive(0); setScreen('editor'); setIsGenerating(false); setGenerationStage('Preparando sua apresentação…'); }
+      if(!prepared.length) throw new Error('Não encontrei tópicos no roteiro. Confira o arquivo e tente novamente.');
+      setWorkshopTopics(prepared);
+      setWorkshopIndex(0);
+      setWorkshopSlides([{label:'Capa',title:title.toUpperCase(),body:'',type:'cover',visualStyle:'cinematic'}]);
+      setWorkshopNotes('');
+      setDesignTheme(detectedTheme);
+      setAccent(visualProfile.accent);
+      setPaletteChoice('oceano');
+      setArtStyleChoice('academico');
+      setGenerationStage('Preparando as três primeiras propostas…');
+      setScreen('workshop');
+      await requestWorkshopVariants(prepared[0],0,'', 'academico', palettes.oceano);
+    } catch(error) {
+      setNotice(error.message||'Não foi possível iniciar a criação colaborativa.');
+    } finally {
+      setIsGenerating(false);
+      setGenerationStage('Preparando sua apresentação…');
+    }
+  }
+
+  async function requestWorkshopVariants(item,index,notes=workshopNotes,style=artStyleChoice,palette=palettes[paletteChoice]) {
+    setWorkshopLoading(true);
+    try {
+      const response=await fetch('/api/ai/variants',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+        course,topic,heading:item.heading,points:item.points||[],style,palette,notes
+      })});
+      const data=await response.json();
+      if(!response.ok) throw new Error(data.error||'Não foi possível criar as três opções.');
+      setWorkshopVariants(data.variants||[]);
+      setWorkshopIndex(index);
+    } catch(error) {
+      setNotice(error.message||'Falha ao criar as opções. Você pode tentar novamente.');
+    } finally { setWorkshopLoading(false); }
+  }
+
+  async function chooseWorkshopVariant(variant) {
+    const item=workshopTopics[workshopIndex];
+    if(!item||!variant) return;
+    const palette=palettes[paletteChoice]||palettes.oceano;
+    const slide={
+      label:item.heading.slice(0,28),
+      title:(variant.title||item.heading).toUpperCase(),
+      body:(variant.keywords||item.points||[]).join('\n'),
+      type:variant.composition||'editorial',
+      visualStyle:variant.visualStyle||'editorial',
+      palette:{...palette},
+      designRationale:variant.designRationale||''
+    };
+    const next=[...workshopSlides,slide];
+    setWorkshopSlides(next);
+    setWorkshopNotes('');
+    if(workshopIndex+1<workshopTopics.length) {
+      await requestWorkshopVariants(workshopTopics[workshopIndex+1],workshopIndex+1,'',artStyleChoice,palette);
+    } else {
+      setSlides(next.map((s,i)=>({...s,palette:s.palette||palette})));
+      setActive(0);
+      setScreen('editor');
+      setNotice('Apresentação construída com suas escolhas. Você pode editar os slides e acrescentar informações a qualquer momento.');
+    }
+  }
+
+  function addWorkshopInformation() {
+    const value=workshopNotes.trim();
+    if(!value) { setNotice('Escreva a informação que deseja acrescentar antes de atualizar as propostas.'); return; }
+    const item=workshopTopics[workshopIndex];
+    requestWorkshopVariants({...item,points:[...(item.points||[]),value]},workshopIndex,value);
+  }
+
+  function finishWorkshopEarly() {
+    if(workshopSlides.length<=1) { setNotice('Escolha pelo menos uma proposta antes de finalizar.'); return; }
+    setSlides(workshopSlides);
+    setActive(0);
+    setScreen('editor');
+    setNotice('Apresentação finalizada com os tópicos escolhidos até aqui. Você pode continuar adicionando slides no editor.');
   }
 
   async function applyChosenTopicImages(deck) {
