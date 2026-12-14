@@ -9,9 +9,9 @@ Endereço para comunicações: **Rua Santo Inácio, nº 96, CEP 15603-438, Ferna
 
 ## 2. Dados tratados
 Ao criar uma conta, o SlideCore trata nome, endereço de e-mail, hash da senha, data de criação e registro da versão/data de aceite dos Termos de Uso. A senha em texto puro não é armazenada.
-A plataforma mantém contadores agregados de uso diário dos recursos de IA, sem associá-los à conta individual.
+As consultas de pesquisa são encaminhadas a bases públicas de terceiros; o SlideCore não armazena os temas ou resultados no banco de dados.
 Dados técnicos, como endereço IP, navegador, horário e registros de acesso, podem ser tratados pela infraestrutura de hospedagem e pelos mecanismos de segurança e limitação de requisições.
-Quando o usuário aciona recursos de IA, o tema, o texto fornecido e/ou o prompt de imagem são enviados à OpenAI para processar a solicitação.
+Quando o usuário pesquisa, o tema e a área informados são enviados às APIs públicas OpenAlex, Crossref e Wikipédia para localizar referências.
 
 ## 3. Apresentações e backups
 As apresentações são temporárias e mantidas em memória no navegador durante a sessão. O SlideCore não salva slides, textos, imagens ou projetos no banco de dados, não oferece biblioteca em nuvem e não grava apresentações no armazenamento persistente do navegador.
@@ -30,7 +30,7 @@ Podem ocorrer operações de tratamento fora do Brasil. O controlador deve confi
 ## 6. Armazenamento e retenção
 Os dados cadastrais permanecem no banco enquanto a conta existir, salvo exclusões e prazos de conservação exigidos por lei. O usuário pode excluir sua conta pela própria interface. A exclusão remove o registro cadastral do banco operacional.
 O banco atualmente planejado utiliza o plano gratuito do Render Postgres, que expira 30 dias após sua criação. Portanto, a continuidade e a disponibilidade dos dados de conta não são garantidas nesse ambiente de testes. O controlador deve migrar para uma base com retenção adequada antes de depender do serviço como produção permanente.
-Os contadores agregados de uso da IA não identificam usuários individualmente. Prazo de retenção e rotina de descarte deverão ser definidos e implementados pelo controlador.
+O SlideCore não mantém histórico de pesquisas associado à conta.
 
 ## 7. Direitos dos titulares
 Nos termos da LGPD, o titular pode solicitar confirmação do tratamento, acesso, correção, anonimização, bloqueio, eliminação, informação sobre compartilhamento e demais direitos aplicáveis. As solicitações devem ser encaminhadas ao canal de contato indicado nesta política.
@@ -39,7 +39,7 @@ Nos termos da LGPD, o titular pode solicitar confirmação do tratamento, acesso
 A plataforma utiliza hash de senhas, tokens de autenticação, validação de entradas, limitação de requisições, cabeçalhos de segurança e controles de acesso. Nenhum sistema é absolutamente imune a incidentes. O controlador deverá manter procedimento de resposta e cumprir as obrigações legais de comunicação quando aplicáveis.
 
 ## 9. Recomendações ao usuário
-Não envie dados pessoais sensíveis, dados de clientes, documentos protegidos por sigilo profissional, segredos ou conteúdo de terceiros sem autorização. Revise o material gerado por IA e mantenha sob sua responsabilidade os backups baixados.
+Não envie dados pessoais sensíveis, dados de clientes, documentos protegidos por sigilo profissional, segredos ou conteúdo de terceiros sem autorização. Confira autoria, atualidade e confiabilidade das fontes encontradas e mantenha sob sua responsabilidade os backups baixados.
 
 ## 10. Alterações
 A versão vigente deverá indicar a data da última atualização.
