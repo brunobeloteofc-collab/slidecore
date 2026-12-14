@@ -253,3 +253,83 @@
 .image-attribution:hover{color:#fff;text-decoration:underline}
 .slide-canvas.has-image .topic-watermark-icon{opacity:.05}
 @media(max-width:650px){.slide-canvas.layout-visual .canvas-content,.slide-canvas.layout-split .canvas-content{width:56%}.slide-canvas.layout-visual .slide-image{width:38%;height:58%;top:20%}.slide-canvas.layout-split .slide-image{width:32%;height:58%;top:20%}.image-attribution{font-size:5px;bottom:3%;right:4%}}
+
+/* Topic image chooser */
+.topic-image-picker{margin:27px 0 8px;padding:17px;border:1px solid rgba(105,190,232,.2);border-radius:12px;background:linear-gradient(145deg,rgba(20,44,73,.78),rgba(10,25,44,.72))}
+.topic-image-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.topic-image-heading p{margin:8px 0 0;color:#91a7c2;font-size:11px;line-height:1.55;max-width:450px}
+.image-search-status{flex-shrink:0;padding:6px 8px;border-radius:20px;background:rgba(67,190,215,.1);color:#7dd9ed;font-size:9px}
+.topic-image-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:15px}
+.topic-image-card{position:relative;min-width:0;overflow:hidden;text-align:left;padding:0 0 9px;border:1px solid rgba(140,180,220,.18);border-radius:8px;background:#0a192c;color:#eaf3ff;transition:border-color .2s,transform .2s}
+.topic-image-card:hover{transform:translateY(-2px);border-color:rgba(98,210,239,.6)}
+.topic-image-card.chosen{border:2px solid #62d9ee;box-shadow:0 0 0 2px rgba(98,217,238,.13)}
+.topic-image-card img{display:block;width:100%;height:86px;object-fit:cover;background:#132b47}
+.topic-image-check{position:absolute;right:6px;top:6px;width:23px;height:23px;border-radius:50%;display:grid;place-items:center;background:rgba(5,18,33,.86);color:#e7f8ff}
+.topic-image-card.chosen .topic-image-check{background:#2bafc5;color:#061b2b}
+.topic-image-caption{display:block;padding:7px 7px 0;font-size:9px;line-height:1.35;max-height:38px;overflow:hidden}
+.topic-image-card small{display:block;padding:5px 7px 0;color:#8da3bc;font-size:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.selected-image-count{margin:10px 0 0;color:#77d8e8;font-size:9px}
+.editor-top{gap:12px;min-width:0}
+.editor-actions{min-width:0;overflow-x:auto;scrollbar-width:thin}
+.editor-actions .ghost-btn,.editor-actions .primary-btn{white-space:nowrap;flex-shrink:0}
+.editor-layout{min-width:0}
+.slide-sidebar,.properties-panel{min-width:0}
+.canvas-area{min-width:0}
+.slide-canvas{flex-shrink:0}
+@media(max-width:1024px){
+  .editor-top{height:auto;min-height:64px;padding:10px 14px;flex-wrap:wrap}
+  .editor-doc{display:none}
+  .editor-actions{flex:1;justify-content:flex-end}
+  .editor-layout{grid-template-columns:145px minmax(0,1fr)}
+  .properties-panel{display:block;grid-column:1/-1;border-left:0;border-top:1px solid var(--line);max-height:none;overflow:visible;padding:20px 24px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 18px}
+  .properties-panel>.sidebar-title,.properties-panel>.delete-slide{grid-column:1/-1}
+  .canvas-area{padding:18px 14px}
+}
+@media(max-width:700px){
+  .editor-top{align-items:center;gap:8px;padding:9px 10px}
+  .editor-top .brand{flex:0 0 auto}
+  .editor-top .compact .brand-word{font-size:15px}
+  .editor-actions{width:100%;justify-content:flex-start;gap:6px;padding-bottom:2px}
+  .editor-actions .ghost-btn,.editor-actions .primary-btn{display:inline-flex;padding:8px 10px;font-size:10px}
+  .editor-layout{display:flex;flex-direction:column;min-height:0}
+  .slide-sidebar{order:0;display:flex;align-items:stretch;gap:7px;overflow-x:auto;overflow-y:hidden;padding:10px;background:#09182b;border-right:0;border-bottom:1px solid var(--line);scroll-snap-type:x mandatory}
+  .slide-sidebar .sidebar-title{display:none}
+  .slide-sidebar .slide-thumb{flex:0 0 104px;width:104px;margin:0;padding:5px;scroll-snap-align:start}
+  .slide-sidebar .thumb-preview{height:57px;margin:4px 0;padding:7px}
+  .slide-sidebar .thumb-preview b{font-size:8px}
+  .slide-sidebar .slide-thumb small{font-size:8px}
+  .slide-sidebar .add-slide{flex:0 0 92px;width:92px;min-height:82px;margin:0;padding:8px;display:flex;flex-direction:column;gap:5px;font-size:9px}
+  .slide-sidebar .duplicate-slide{display:none}
+  .canvas-area{order:1;padding:13px 8px 17px;overflow:hidden}
+  .canvas-toolbar{font-size:7px;margin-bottom:10px}
+  .slide-canvas{width:100%;min-width:0;border-radius:7px;padding:6% 7%}
+  .canvas-title{font-size:clamp(18px,5.3vw,31px);letter-spacing:-.8px;margin-top:4%;min-height:1.8em}
+  .canvas-body{font-size:clamp(8px,2.2vw,12px);line-height:1.45}
+  .rich-body{max-height:45%;overflow:hidden}
+  .canvas-footer{font-size:6px;letter-spacing:.5px}
+  .canvas-nav{margin-top:12px}
+  .canvas-nav .ghost-btn{padding:7px 9px;font-size:9px}
+  .properties-panel{order:2;display:block;max-height:none;overflow:visible;padding:18px 15px;border-top:1px solid var(--line)}
+  .properties-panel .property-group{margin:17px 2px}
+  .properties-panel .layout-choice-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+  .properties-panel .layout-swatch{width:100%;height:34px}
+  .properties-panel .image-tools .free-image-search{display:grid;grid-template-columns:1fr auto;gap:6px}
+  .properties-panel .free-image-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .properties-panel .format-toolbar{gap:6px}
+  .topic-image-picker{padding:13px;margin-top:22px}
+  .topic-image-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .topic-image-card img{height:100px}
+  .topic-image-heading{display:block}
+  .image-search-status{display:inline-flex;margin-top:8px}
+  .workspace{padding-left:14px;padding-right:14px}
+  .workspace-heading h1{font-size:clamp(34px,10vw,43px);letter-spacing:-1.8px}
+  .create-panel{padding:18px 14px}
+  .mode-options{grid-template-columns:1fr}
+  .topic-input,.select-wrap select,.content-input{font-size:16px}
+  .full-btn{min-height:48px}
+}
+@media(min-width:701px) and (max-width:1024px){
+  .slide-sidebar{display:flex;flex-direction:column;overflow-y:auto}
+  .slide-sidebar .slide-thumb{width:100%}
+  .properties-panel .property-group{margin:15px 2px}
+}
