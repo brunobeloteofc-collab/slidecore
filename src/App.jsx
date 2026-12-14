@@ -282,17 +282,46 @@ function App() {
     const pageH = pdf.internal.pageSize.getHeight();
     slides.forEach((slide, index) => {
       if (index) pdf.addPage();
+      const type = slide.type || 'content';
+      const cover = type === 'cover';
       pdf.setFillColor(7, 18, 37); pdf.rect(0, 0, pageW, pageH, 'F');
       pdf.setFillColor(66, 217, 245); pdf.rect(0, 0, 10, pageH, 'F');
       pdf.setTextColor(105, 221, 242); pdf.setFont('helvetica', 'bold'); pdf.setFontSize(10);
       pdf.text(course.toUpperCase() + '  /  ' + String(index + 1).padStart(2, '0'), 52, 54);
-      pdf.setTextColor(243, 247, 255); pdf.setFontSize(30);
-      pdf.text(pdf.splitTextToSize(slide.title || '', slide.image ? pageW - 330 : pageW - 110), 52, 145);
+      pdf.setTextColor(243, 247, 255);
+      pdf.setFont(type === 'quote' ? 'times' : 'helvetica', type === 'quote' ? 'italic' : 'bold');
+      pdf.setFontSize(cover ? 38 : type === 'quote' ? 28 : 30);
+      const titleWidth = slide.image ? pageW - 330 : pageW - 110;
+      pdf.text(pdf.splitTextToSize(slide.title || '', titleWidth), 52, cover ? 170 : 145);
       pdf.setDrawColor(66, 217, 245); pdf.setLineWidth(2); pdf.line(52, 190, 104, 190);
-      pdf.setTextColor(195, 209, 229); pdf.setFont('helvetica', 'normal'); pdf.setFontSize(18);
-      pdf.text(pdf.splitTextToSize(slide.body || '', slide.image ? pageW - 330 : pageW - 120), 52, 235);
+      const bodyWidth = slide.image ? pageW - 330 : pageW - 120;
+      if (type === 'cards') {
+        pdf.setFillColor(14, 39, 69); pdf.roundedRect(42, 210, pageW - 84, 205, 10, 10, 'F');
+      }
+      if (type === 'quote') {
+        pdf.setDrawColor(66, 217, 245); pdf.setLineWidth(3); pdf.line(52, 218, 52, 385);
+      }
+      if (type === 'timeline') {
+        pdf.setDrawColor(66, 217, 245); pdf.setLineWidth(2); pdf.line(80, 218, pageW - 80, 218);
+        [120, pageW / 2, pageW - 120].forEach(x => { pdf.setFillColor(66, 217, 245); pdf.circle(x, 218, 6, 'F'); });
+      }
+      pdf.setTextColor(195, 209, 229);
+      pdf.setFont(type === 'quote' ? 'times' : 'helvetica', type === 'quote' ? 'italic' : 'normal');
+      pdf.setFontSize(type === 'timeline' ? 15 : type === 'quote' ? 22 : 18);
+      if (type === 'comparison' && !slide.image) {
+        const columns = (slide.body || '').split(/\n\s*\n/);
+        if (columns.length > 1) {
+          pdf.text(pdf.splitTextToSize(columns[0], (pageW - 150) / 2), 52, 235);
+          pdf.text(pdf.splitTextToSize(columns.slice(1).join('\n\n'), (pageW - 150) / 2), pageW / 2 + 20, 235);
+          pdf.setDrawColor(66, 217, 245); pdf.setLineWidth(1); pdf.line(pageW / 2, 225, pageW / 2, 430);
+        } else {
+          pdf.text(pdf.splitTextToSize(slide.body || '', bodyWidth), 52, 235);
+        }
+      } else {
+        pdf.text(pdf.splitTextToSize(slide.body || '', bodyWidth), 52, type === 'timeline' ? 255 : type === 'cover' ? 255 : 235);
+      }
       if (slide.image) pdf.addImage(slide.image, 'JPEG', pageW - 270, 145, 210, 160);
-      pdf.setTextColor(129, 152, 184); pdf.setFontSize(8);
+      pdf.setTextColor(129, 152, 184); pdf.setFont('helvetica', 'normal'); pdf.setFontSize(8);
       pdf.text('SLIDECORE  |  BY BRUNO BELOTE', 52, pageH - 28);
       pdf.text(String(index + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0'), pageW - 95, pageH - 28);
     });
@@ -307,53 +336,80 @@ function App() {
     pptx.layout = 'LAYOUT_WIDE';
     pptx.author = 'SlideCore | By Bruno Belote';
     pptx.subject = topic || 'Apresentação acadêmica';
-    pptx.title = topic || 'Apresentação SlideCore';
+    pptx.title = projectName || topic || 'Apresentação SlideCore';
     pptx.company = 'SlideCore';
     pptx.lang = 'pt-BR';
-    pptx.theme = {
-      headFontFace: 'Aptos Display',
-      bodyFontFace: 'Aptos',
-      lang: 'pt-BR'
-    };
+    pptx.theme = { headFontFace: 'Aptos Display', bodyFontFace: 'Aptos', lang: 'pt-BR' };
     slides.forEach((slide, index) => {
       const page = pptx.addSlide();
+      const type = slide.type || 'content';
+      const cover = type === 'cover';
       page.background = { color: '071225' };
       page.addShape(pptx.ShapeType.rect, {
         x: 0, y: 0, w: 0.16, h: 7.5,
-        line: { color: '42D9F5', transparency: 100 },
-        fill: { color: '42D9F5' }
+        line: { color: accent, transparency: 100 }, fill: { color: accent }
       });
       page.addText(course.toUpperCase() + '  /  ' + String(index + 1).padStart(2, '0'), {
         x: 0.65, y: 0.55, w: 11.4, h: 0.28,
-        fontFace: 'Aptos', fontSize: 10, bold: true,
-        charSpacing: 2, color: '69DDF2', margin: 0
+        fontFace: 'Aptos', fontSize: 10, bold: true, charSpacing: 2, color: accent, margin: 0
       });
       page.addText(slide.title || '', {
-        x: 0.65, y: 1.35, w: slide.image ? 7.2 : 11.4, h: 1.65,
-        fontFace: 'Aptos Display', fontSize: 30, bold: true,
-        color: 'F3F7FF', breakLine: false, valign: 'mid',
-        margin: 0.02, fit: 'shrink'
+        x: 0.65, y: cover ? 1.65 : 1.35, w: slide.image ? 7.2 : 11.4, h: 1.65,
+        fontFace: type === 'quote' ? 'Georgia' : 'Aptos Display',
+        fontSize: cover ? 38 : type === 'quote' ? 28 : 30,
+        bold: type !== 'quote', italic: type === 'quote',
+        color: 'F3F7FF', breakLine: false, valign: 'mid', margin: 0.02, fit: 'shrink'
       });
       page.addShape(pptx.ShapeType.line, {
-        x: 0.68, y: 3.18, w: 0.72, h: 0,
-        line: { color: '42D9F5', width: 2.5 }
+        x: 0.68, y: 3.18, w: 0.72, h: 0, line: { color: accent, width: 2.5 }
       });
+      if (type === 'cards') {
+        page.addShape(pptx.ShapeType.roundRect, {
+          x: 0.55, y: 3.35, w: 11.3, h: 2.45,
+          line: { color: '24496D', transparency: 25 },
+          fill: { color: '0E2745', transparency: 4 }
+        });
+      }
+      if (type === 'quote') {
+        page.addShape(pptx.ShapeType.line, { x: 0.82, y: 3.45, w: 0, h: 1.85, line: { color: accent, width: 3 } });
+      }
+      if (type === 'timeline') {
+        page.addShape(pptx.ShapeType.line, { x: 0.9, y: 3.45, w: 10.5, h: 0, line: { color: accent, width: 2 } });
+        [2.0, 6.15, 10.3].forEach(x => page.addShape(pptx.ShapeType.ellipse, {
+          x, y: 3.34, w: 0.22, h: 0.22,
+          line: { color: accent, transparency: 100 }, fill: { color: accent }
+        }));
+      }
       if (slide.image) page.addImage({ data: slide.image, x: 8.25, y: 1.55, w: 3.5, h: 3.5 });
-      page.addText(slide.body || '', {
-        x: 0.68, y: 3.55, w: slide.image ? 7.0 : 10.9, h: 2.25,
-        fontFace: 'Aptos', fontSize: 19, color: 'C3D1E5',
-        breakLine: false, valign: 'top', margin: 0.02,
-        fit: 'shrink', paraSpaceAfterPt: 10
-      });
+      const bodyOptions = {
+        fontFace: type === 'quote' ? 'Georgia' : 'Aptos',
+        fontSize: type === 'timeline' ? 15 : type === 'quote' ? 21 : 19,
+        italic: type === 'quote', color: 'C3D1E5',
+        breakLine: false, valign: 'top', margin: 0.02, fit: 'shrink', paraSpaceAfterPt: 10
+      };
+      if (type === 'comparison' && !slide.image) {
+        const columns = (slide.body || '').split(/\n\s*\n/);
+        if (columns.length > 1) {
+          page.addShape(pptx.ShapeType.line, { x: 6.65, y: 3.45, w: 0, h: 2.2, line: { color: accent, transparency: 25, width: 1 } });
+          page.addText(columns[0], { ...bodyOptions, x: 0.68, y: 3.55, w: 5.45, h: 2.1 });
+          page.addText(columns.slice(1).join('\n\n'), { ...bodyOptions, x: 6.95, y: 3.55, w: 4.8, h: 2.1 });
+        } else {
+          page.addText(slide.body || '', { ...bodyOptions, x: 0.68, y: 3.55, w: 10.9, h: 2.25 });
+        }
+      } else {
+        page.addText(slide.body || '', {
+          ...bodyOptions, x: type === 'quote' ? 1.0 : 0.68,
+          y: type === 'timeline' ? 3.9 : 3.55,
+          w: slide.image ? 7.0 : 10.9, h: 2.25
+        });
+      }
       page.addText('SLIDECORE  |  BY BRUNO BELOTE', {
         x: 0.68, y: 7.02, w: 8.5, h: 0.18,
-        fontFace: 'Aptos', fontSize: 8, bold: true,
-        charSpacing: 1.5, color: '8198B8', margin: 0
+        fontFace: 'Aptos', fontSize: 8, bold: true, charSpacing: 1.5, color: '8198B8', margin: 0
       });
       page.addText(String(index + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0'), {
         x: 10.8, y: 7.02, w: 1.5, h: 0.18,
-        fontFace: 'Aptos', fontSize: 8, color: '8198B8',
-        align: 'right', margin: 0
+        fontFace: 'Aptos', fontSize: 8, color: '8198B8', align: 'right', margin: 0
       });
     });
     try {
@@ -408,7 +464,7 @@ function App() {
               <div className="window-bottom"><span><WandSparkles size={14}/> Composição adaptativa</span><span>16:9</span></div>
             </div>
             <div className="float-tag tag-bottom"><span className="tag-check"><Check size={12}/></span> Sua apresentação, seu estilo.</div>
-            <div className="mini-card"><div className="mini-card-icon"><FileDown size={17}/></div><div><b>PowerPoint editável</b><small>PDF em desenvolvimento</small></div></div>
+            <div className="mini-card"><div className="mini-card-icon"><FileDown size={17}/></div><div><b>PowerPoint editável</b><small>PowerPoint · PDF</small></div></div>
           </div>
         </section>
 
