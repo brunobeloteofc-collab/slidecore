@@ -170,7 +170,6 @@ Cada slide deve ter título objetivo e corpo com no máximo 65 palavras. Varie o
         max_output_tokens: 3500
       })
     });
-    });
     const result = await response.json();
     if (!response.ok) {
       console.error('OpenAI response error:', result?.error?.type || response.status);
