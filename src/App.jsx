@@ -1,6 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import pptxgen from 'pptxgenjs';
-import { jsPDF } from 'jspdf';
 import { ArrowRight, Sparkles, Layers3, Presentation, ShieldCheck, WandSparkles, FileDown, Plus, X, Check, ChevronRight, Scale, BookOpen, Gavel, Landmark, Search, Menu, Download, LayoutTemplate, Clock3, Zap } from 'lucide-react';
 
 const subjects = [
@@ -212,7 +210,8 @@ function App() {
     reader.readAsText(file);
   }
 
-  function exportPDF() {
+  async function exportPDF() {
+    const { jsPDF } = await import('jspdf');
     const pdf = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
     const pageW = pdf.internal.pageSize.getWidth();
     const pageH = pdf.internal.pageSize.getHeight();
@@ -237,6 +236,7 @@ function App() {
   function chooseLayout(type) { updateSlide('type', type); }
 
   async function exportPowerPoint() {
+    const { default: pptxgen } = await import('pptxgenjs');
     const pptx = new pptxgen();
     pptx.layout = 'LAYOUT_WIDE';
     pptx.author = 'SlideCore | By Bruno Belote';
