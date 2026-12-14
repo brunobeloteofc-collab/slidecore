@@ -265,10 +265,10 @@ function App() {
       pdf.setTextColor(105, 221, 242); pdf.setFont('helvetica', 'bold'); pdf.setFontSize(10);
       pdf.text(course.toUpperCase() + '  /  ' + String(index + 1).padStart(2, '0'), 52, 54);
       pdf.setTextColor(243, 247, 255); pdf.setFontSize(30);
-      pdf.text(pdf.splitTextToSize(slide.title || '', pageW - 110), 52, 145);
+      pdf.text(pdf.splitTextToSize(slide.title || '', slide.image ? pageW - 330 : pageW - 110), 52, 145);
       pdf.setDrawColor(66, 217, 245); pdf.setLineWidth(2); pdf.line(52, 190, 104, 190);
       pdf.setTextColor(195, 209, 229); pdf.setFont('helvetica', 'normal'); pdf.setFontSize(18);
-      pdf.text(pdf.splitTextToSize(slide.body || '', pageW - 120), 52, 235);
+      pdf.text(pdf.splitTextToSize(slide.body || '', slide.image ? pageW - 330 : pageW - 120), 52, 235);\n      if (slide.image) pdf.addImage(slide.image, 'JPEG', pageW - 270, 145, 210, 160);
       pdf.setTextColor(129, 152, 184); pdf.setFontSize(8);
       pdf.text('SLIDECORE  |  BY BRUNO BELOTE', 52, pageH - 28);
       pdf.text(String(index + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0'), pageW - 95, pageH - 28);
@@ -306,7 +306,7 @@ function App() {
         charSpacing: 2, color: '69DDF2', margin: 0
       });
       page.addText(slide.title || '', {
-        x: 0.65, y: 1.35, w: 11.4, h: 1.65,
+        x: 0.65, y: 1.35, w: slide.image ? 7.2 : 11.4, h: 1.65,
         fontFace: 'Aptos Display', fontSize: 30, bold: true,
         color: 'F3F7FF', breakLine: false, valign: 'mid',
         margin: 0.02, fit: 'shrink'
@@ -315,8 +315,8 @@ function App() {
         x: 0.68, y: 3.18, w: 0.72, h: 0,
         line: { color: '42D9F5', width: 2.5 }
       });
-      page.addText(slide.body || '', {
-        x: 0.68, y: 3.55, w: 10.9, h: 2.25,
+      if (slide.image) page.addImage({ data: slide.image, x: 8.25, y: 1.55, w: 3.5, h: 3.5 });\n      page.addText(slide.body || '', {
+        x: 0.68, y: 3.55, w: slide.image ? 7.0 : 10.9, h: 2.25,
         fontFace: 'Aptos', fontSize: 19, color: 'C3D1E5',
         breakLine: false, valign: 'top', margin: 0.02,
         fit: 'shrink', paraSpaceAfterPt: 10
