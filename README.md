@@ -1,53 +1,82 @@
 # SLIDECORE | By Bruno Belote
 
-Plataforma de criação e edição de apresentações acadêmicas. O primeiro recorte de produto atende estudantes de Direito, com arquitetura visual preparada para expansão a outras áreas.
+Plataforma web de criação de apresentações acadêmicas. O primeiro recorte atende estudantes de Direito e a arquitetura está preparada para expansão a outras áreas.
+
+## Stack
+
+- Frontend: React 18 + Vite.
+- Editor e exportação: PptxGenJS (PowerPoint editável) e jsPDF.
+- API: Node.js + Express.
+- Persistência: PostgreSQL + Prisma.
+- Segurança: Helmet, CORS, rate limiting, bcrypt e JWT.
+- IA: OpenAI Responses API, configurável por variável de ambiente.
+- Hospedagem planejada: Render Blueprint.
 
 ## Executar localmente
 
-Requisitos: Node.js 20 ou superior e npm.
+Requisitos: Node.js 20+ e PostgreSQL.
+
+1. Instale dependências e configure o ambiente:
 
 ```bash
 npm install
+cp .env.example .env
+```
+
+2. Ajuste `DATABASE_URL` e `JWT_SECRET` no arquivo local `.env`. Para geração por IA, configure também `OPENAI_API_KEY`.
+
+3. Aplique a migração e gere o cliente:
+
+```bash
+npm run db:migrate
+```
+
+4. Inicie a API em um terminal e o frontend em outro:
+
+```bash
+npm start
+```
+
+```bash
 npm run dev
 ```
 
-Para gerar a versão de produção:
+O Vite encaminha as chamadas `/api` para a API local na porta 3000.
 
-```bash
-npm run build
-npm run preview
-```
+## Recursos implementados
 
-## Recursos já implementados
-
-- Landing page responsiva com identidade visual Fusion.
-- Fluxo de criação por área, tema e modo de trabalho.
-- Editor de slides com edição de título, texto e identificação.
-- Adicionar, excluir, navegar e reordenar slides.
-- Três composições iniciais: capa, conteúdo e destaque.
+- Landing page responsiva com identidade Fusion.
+- Biblioteca inicial de áreas e temas jurídicos.
+- Fluxo híbrido: criação assistida por IA ou organização de conteúdo próprio.
+- API de IA com saída estruturada em JSON e regras para não inventar legislação, jurisprudência, doutrina ou referências.
+- Editor com edição de título, corpo e rótulo; adicionar, excluir, navegar e reordenar slides.
+- Seis composições: capa, conteúdo, destaque, citação, cronologia e comparação.
 - Personalização da cor de destaque.
-- Salvamento automático de um rascunho no armazenamento local do navegador.
-- Retomada do rascunho salvo no mesmo dispositivo e navegador.
-- Exportação de PowerPoint editável (.pptx).
-- Exportação de PDF (.pdf).
-- Pipeline GitHub Actions para instalar dependências e validar o build de produção.
+- Salvamento automático local, retomada do rascunho e backup/importação JSON.
+- Exportação PowerPoint (.pptx) e PDF.
+- Cadastro e login por e-mail/senha.
+- API de projetos na nuvem com isolamento por usuário.
+- Pipeline GitHub Actions para validar o build.
 
-## Limites atuais
+## Configuração de produção
 
-- A criação assistida ainda usa uma estrutura inicial editável. Não há integração de IA ativa.
-- O salvamento atual é local ao navegador. Não sincroniza entre dispositivos e não é um backup em nuvem.
-- Não há cadastro/login, banco de dados ou sincronização de projetos.
-- A biblioteca de temas é uma base inicial e ainda não constitui conteúdo jurídico revisado.
-- As exportações devem ser conferidas visualmente em PowerPoint e leitores de PDF antes de uso acadêmico.
+O arquivo `render.yaml` descreve um serviço web Node e um banco PostgreSQL. A sincronização inicial do Blueprint ainda não foi aplicada. A instância Postgres selecionada é paga; o Render informou que o workspace precisa ter uma forma de pagamento cadastrada para planejar esse recurso.
 
-## Próximas entregas de produto
+Configure os segredos no Render Dashboard:
+- `OPENAI_API_KEY`: chave da plataforma OpenAI, necessária para ativar a geração assistida.
+- `JWT_SECRET`: gerado pelo próprio Render no Blueprint.
+- `DATABASE_URL`: conectado automaticamente ao PostgreSQL pelo Blueprint.
 
-1. Motor de layouts mais amplo e composição adaptativa.
-2. Biblioteca de modelos e elementos gráficos.
-3. Importação e gerenciamento de arquivos e imagens.
-4. Backend, autenticação opcional e PostgreSQL para projetos em nuvem.
-5. Assistência de IA com fontes jurídicas verificáveis e proteção contra referências inventadas.
-6. Revisão de acessibilidade, testes automatizados e publicação.
+Nunca coloque segredos em commits ou no frontend.
+
+## Limites e itens de produção ainda pendentes
+
+- O banco, a API e a autenticação estão implementados no código, mas dependem do deploy e da configuração de ambiente para funcionar em produção.
+- A conta usa senha e token JWT; verificação de e-mail, recuperação de senha e login Google ainda não foram implementados.
+- A IA depende de uma chave API própria e de faturamento habilitado na plataforma correspondente.
+- A geração de imagens por IA e a biblioteca completa de modelos visuais ainda estão em desenvolvimento.
+- O rascunho anônimo fica no navegador. A sincronização entre dispositivos exige login.
+- Ainda são necessários testes funcionais de ponta a ponta e conferência visual dos arquivos exportados.
 
 ## Identidade
 
