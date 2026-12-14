@@ -20,6 +20,8 @@ services:
         generateValue: true
       - key: OPENAI_MODEL
         value: gpt-6-luna
+      - key: OPENAI_IMAGE_MODEL
+        value: gpt-image-2
       - key: OPENAI_API_KEY
         sync: false
 
