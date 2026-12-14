@@ -259,7 +259,7 @@ function App() {
       if(!prepared.length) throw new Error('Não encontrei tópicos no roteiro. Confira o arquivo e tente novamente.');
       setWorkshopTopics(prepared);
       setWorkshopIndex(0);
-      setWorkshopSlides([{label:'Capa',title:title.toUpperCase(),body:'',type:'cover',visualStyle:'cinematic'}]);
+      setWorkshopSlides([{label:'Capa',title:title.toUpperCase(),body:'',type:'cover',visualStyle:'cinematic',palette:{...palettes.oceano}}]);
       setWorkshopNotes('');
       setDesignTheme(detectedTheme);
       setAccent(visualProfile.accent);
@@ -617,8 +617,10 @@ function App() {
     const pdfPalette = Array(slides.length).fill(pdfThemes[designTheme] || pdfThemes.general);
     const pdfAccent = activeDesign.accent;
     const pdfText = [244,247,252];
-    const accentRgb = [0, 2, 4].map(i => parseInt(pdfAccent.slice(i * 2, i * 2 + 2), 16));
     slides.forEach((slide, index) => {
+      const slideAccent = slide.palette?.accent || pdfAccent;
+      const slideTextRgb = [0, 2, 4].map(i => parseInt((slide.palette?.text || 'F4F7FC').slice(i * 2, i * 2 + 2), 16));
+      const accentRgb = [0, 2, 4].map(i => parseInt(slideAccent.slice(i * 2, i * 2 + 2), 16));
       if (index) pdf.addPage();
       const type = slide.type || 'content';
       const cover = type === 'cover';
@@ -627,7 +629,7 @@ function App() {
       pdf.setFillColor(...accentRgb); pdf.rect(0, 0, 10, pageH, 'F');
       pdf.setTextColor(...accentRgb); pdf.setFont('helvetica', 'bold'); pdf.setFontSize(10);
       pdf.text((cover ? '' : 'SLIDECORE') + '  /  ' + String(index + 1).padStart(2, '0'), 52, 54);
-      pdf.setTextColor(...pdfText);
+      pdf.setTextColor(...slideTextRgb);
       pdf.setFont(type === 'quote' ? 'times' : 'helvetica', type === 'quote' ? 'italic' : 'bold');
       pdf.setFontSize(cover ? 32 : type === 'quote' ? 21 : 19);
       const titleWidth = slide.image ? pageW - 330 : pageW - 110;
@@ -828,27 +830,29 @@ function App() {
     const deckAccent = activeDesign.accent;
     const deckText = 'F4F7FC';
     slides.forEach((slide, index) => {
+      const slideAccent = slide.palette?.accent || deckAccent;
+      const slideText = slide.palette?.text || deckText;
       const page = pptx.addSlide();
       const type = slide.type || 'content';
       const cover = type === 'cover';
       page.background = { color: slide.palette?.background || pptPalette[index] || pptThemes[designTheme] || pptThemes.general };
       page.addShape(pptx.ShapeType.rect, {
         x: 0, y: 0, w: 0.16, h: 7.5,
-        line: { color: deckAccent, transparency: 100 }, fill: { color: deckAccent }
+        line: { color: slideAccent, transparency: 100 }, fill: { color: slideAccent }
       });
       page.addText((cover ? '' : 'SLIDECORE') + '  /  ' + String(index + 1).padStart(2, '0'), {
         x: 0.65, y: 0.55, w: 11.4, h: 0.28,
-        fontFace: 'Aptos', fontSize: 10, bold: true, charSpacing: 2, color: deckAccent, margin: 0
+        fontFace: 'Aptos', fontSize: 10, bold: true, charSpacing: 2, color: slideAccent, margin: 0
       });
       page.addText(slide.title || '', {
         x: 0.65, y: cover ? 1.65 : 1.35, w: slide.image ? 7.2 : 11.4, h: 1.65,
         fontFace: type === 'quote' ? 'Georgia' : 'Aptos',
         fontSize: cover ? 32 : type === 'quote' ? 21 : 19,
         bold: type !== 'quote', italic: type === 'quote',
-        color: deckText, breakLine: false, valign: 'mid', margin: 0.02, fit: 'shrink'
+        color: slideText, breakLine: false, valign: 'mid', margin: 0.02, fit: 'shrink'
       });
       page.addShape(pptx.ShapeType.line, {
-        x: 0.68, y: 3.18, w: 0.72, h: 0, line: { color: deckAccent, width: 2.5 }
+        x: 0.68, y: 3.18, w: 0.72, h: 0, line: { color: slideAccent, width: 2.5 }
       });
       if (type === 'cards') {
         page.addShape(pptx.ShapeType.roundRect, {
@@ -858,20 +862,20 @@ function App() {
         });
       }
       if (type === 'quote') {
-        page.addShape(pptx.ShapeType.line, { x: 0.82, y: 3.45, w: 0, h: 1.85, line: { color: deckAccent, width: 3 } });
+        page.addShape(pptx.ShapeType.line, { x: 0.82, y: 3.45, w: 0, h: 1.85, line: { color: slideAccent, width: 3 } });
       }
       if (type === 'timeline') {
-        page.addShape(pptx.ShapeType.line, { x: 0.9, y: 3.45, w: 10.5, h: 0, line: { color: deckAccent, width: 2 } });
+        page.addShape(pptx.ShapeType.line, { x: 0.9, y: 3.45, w: 10.5, h: 0, line: { color: slideAccent, width: 2 } });
         [2.0, 6.15, 10.3].forEach(x => page.addShape(pptx.ShapeType.ellipse, {
           x, y: 3.34, w: 0.22, h: 0.22,
-          line: { color: deckAccent, transparency: 100 }, fill: { color: deckAccent }
+          line: { color: slideAccent, transparency: 100 }, fill: { color: slideAccent }
         }));
       }
       if (slide.image) { page.addImage({ data: slide.image, x: 8.25, y: 1.55, w: 3.5, h: 3.5, transparency: 0 }); if (slide.imageCredit) page.addText('Imagem: ' + slide.imageCredit.artist + ' · ' + slide.imageCredit.license, { x: 8.25, y: 5.12, w: 3.5, h: 0.28, fontFace: 'Aptos', fontSize: 6, color: 'AAB8CA', margin: 0, fit: 'shrink' }); }
       const bodyOptions = {
         fontFace: type === 'quote' ? 'Georgia' : 'Aptos',
         fontSize: 15,
-        italic: type === 'quote', color: deckText,
+        italic: type === 'quote', color: slideText,
         breakLine: false, valign: 'top', margin: 0.02, fit: 'shrink', paraSpaceAfterPt: 10
       };
       const pdfNodes=(slide.body||'').split('\\n').filter(Boolean).slice(0,6);
@@ -925,19 +929,19 @@ function App() {
           page.addShape(pptx.ShapeType.roundRect, {
             x, y, w: boxW, h: boxH,
             rectRadius: 0.08,
-            line: { color: deckAccent, width: 1.2 },
+            line: { color: slideAccent, width: 1.2 },
             fill: { color: '102F50', transparency: 4 }
           });
           page.addText(node.replace(/^\d+\.\s*/, ''), {
             x: x + 0.12, y: y + 0.12, w: boxW - 0.24, h: boxH - 0.24,
-            fontFace: 'Aptos', fontSize: 13, bold: true, color: deckText,
+            fontFace: 'Aptos', fontSize: 13, bold: true, color: slideText,
             align: 'center', valign: 'mid', margin: 0.03, fit: 'shrink'
           });
         });
       } else if (type === 'comparison' && !slide.image) {
         const columns = (slide.body || '').split(/\n\s*\n/);
         if (columns.length > 1) {
-          page.addShape(pptx.ShapeType.line, { x: 6.65, y: 3.45, w: 0, h: 2.2, line: { color: deckAccent, transparency: 25, width: 1 } });
+          page.addShape(pptx.ShapeType.line, { x: 6.65, y: 3.45, w: 0, h: 2.2, line: { color: slideAccent, transparency: 25, width: 1 } });
           page.addText(columns[0], { ...bodyOptions, x: 0.68, y: 3.55, w: 5.45, h: 2.1 });
           page.addText(columns.slice(1).join('\n\n'), { ...bodyOptions, x: 6.95, y: 3.55, w: 4.8, h: 2.1 });
         } else {
