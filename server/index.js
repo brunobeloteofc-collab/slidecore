@@ -192,7 +192,7 @@ Cada slide deve ter título objetivo e corpo com no máximo 65 palavras. Varie o
       slides.push({
         label: 'Referências',
         title: 'Fontes oficiais consultadas',
-        body: verifiedSources.map((source, index) => '[' + (index + 1) + '] ' + source.title + '\n' + source.url).join('\n\n'),
+        body: verifiedSources.map(source => '[' + (source.index + 1) + '] ' + source.title + '\n' + source.url).join('\n\n'),
         type: 'content',
         image: ''
       });
