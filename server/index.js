@@ -59,13 +59,7 @@ const slideSchema = z.object({
   type: z.enum(['cover', 'content', 'cards', 'quote', 'timeline', 'comparison']).default('content'),
   image: z.string().max(3500000).optional().default('')
 });
-const projectSchema = z.object({
-  title: z.string().trim().min(1).max(140),
-  course: z.string().max(100).default('Direito'),
-  topic: z.string().max(200).optional().nullable(),
-  accent: z.string().regex(/^[0-9a-fA-F]{6}$/).default('42D9F5'),
-  slides: z.array(slideSchema).min(1).max(80)
-});
+
 
 function issueToken(user) {
   return jwt.sign({ sub: user.id, email: user.email }, JWT_SECRET, { expiresIn: '7d', issuer: 'slidecore' });
@@ -307,53 +301,6 @@ app.get('/api/auth/me', requireAuth, async (req, res, next) => {
 app.delete('/api/auth/me', requireAuth, async (req, res, next) => {
   try {
     await prisma.user.delete({ where: { id: req.userId } });
-    return res.status(204).end();
-  } catch (error) { return next(error); }
-});
-
-app.get('/api/projects', requireAuth, async (req, res, next) => {
-  try {
-    const projects = await prisma.project.findMany({
-      where: { userId: req.userId },
-      orderBy: { updatedAt: 'desc' },
-      select: { id: true, title: true, course: true, topic: true, accent: true, createdAt: true, updatedAt: true }
-    });
-    return res.json({ projects });
-  } catch (error) { return next(error); }
-});
-
-app.post('/api/projects', requireAuth, async (req, res, next) => {
-  try {
-    const parsed = projectSchema.safeParse(req.body);
-    if (!parsed.success) return res.status(400).json({ error: 'Os dados do projeto são inválidos.' });
-    const project = await prisma.project.create({ data: { ...parsed.data, userId: req.userId } });
-    return res.status(201).json({ project });
-  } catch (error) { return next(error); }
-});
-
-app.get('/api/projects/:id', requireAuth, async (req, res, next) => {
-  try {
-    const project = await prisma.project.findFirst({ where: { id: req.params.id, userId: req.userId } });
-    if (!project) return res.status(404).json({ error: 'Projeto não encontrado.' });
-    return res.json({ project });
-  } catch (error) { return next(error); }
-});
-
-app.put('/api/projects/:id', requireAuth, async (req, res, next) => {
-  try {
-    const parsed = projectSchema.safeParse(req.body);
-    if (!parsed.success) return res.status(400).json({ error: 'Os dados do projeto são inválidos.' });
-    const owned = await prisma.project.findFirst({ where: { id: req.params.id, userId: req.userId }, select: { id: true } });
-    if (!owned) return res.status(404).json({ error: 'Projeto não encontrado.' });
-    const project = await prisma.project.update({ where: { id: owned.id }, data: parsed.data });
-    return res.json({ project });
-  } catch (error) { return next(error); }
-});
-
-app.delete('/api/projects/:id', requireAuth, async (req, res, next) => {
-  try {
-    const deleted = await prisma.project.deleteMany({ where: { id: req.params.id, userId: req.userId } });
-    if (!deleted.count) return res.status(404).json({ error: 'Projeto não encontrado.' });
     return res.status(204).end();
   } catch (error) { return next(error); }
 });
