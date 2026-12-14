@@ -236,7 +236,7 @@ function App() {
   function chooseLayout(type) { updateSlide('type', type); }
 
   async function exportPowerPoint() {
-    const { default: pptxgen } = await import('pptxgenjs');
+    const { default: pptxgen } = await import('pptxgenjs-plus');
     const pptx = new pptxgen();
     pptx.layout = 'LAYOUT_WIDE';
     pptx.author = 'SlideCore | By Bruno Belote';
