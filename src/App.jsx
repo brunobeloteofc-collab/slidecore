@@ -58,7 +58,7 @@ async function extractOutlineFile(file) {
   const ext=file.name.toLowerCase().split('.').pop();
   if(['txt','md','csv'].includes(ext))return await file.text();
   if(ext==='pdf'){
-    const pdfjs=await import('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs');
+    const pdfjs=await import(/* @vite-ignore */ 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs');
     pdfjs.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs';
     const pdf=await pdfjs.getDocument({data:await file.arrayBuffer()}).promise;
     const pages=[];
