@@ -170,11 +170,11 @@ function App() {
     const canvas=box.closest('.slide-canvas'); if(!canvas) return;
     const ctx=document.createElement('canvas').getContext('2d');
     const style=getComputedStyle(box); const family=style.fontFamily; const weight=style.fontWeight;
-    const available=Math.max(80,canvas.clientWidth*0.91);
+    const available=Math.max(80,box.clientWidth*0.96);
     let size=Math.min(58,canvas.clientWidth*0.075);
     const value=(current?.title||'').replace(/[\r\n]+/g,' ').trim();
     while(size>16){ctx.font=weight+' '+size+'px '+family;if(ctx.measureText(value).width<=available)break;size-=1;}
-    box.style.fontSize=size+'px';
+    box.style.setProperty('font-size',size+'px','important');
   },[current?.title,active,slides.length]);
   const progress = useMemo(() => Math.round(((active + 1) / Math.max(slides.length, 1)) * 100), [active, slides.length]);
   const suggestedTopics = subjects.find(item => item.name === course)?.topics || [];
