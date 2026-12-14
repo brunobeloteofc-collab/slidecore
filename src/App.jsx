@@ -122,7 +122,12 @@ function App() {
     const next = [...slides, { label: 'Novo slide', title: 'Novo tópico', body: 'Desenvolva sua ideia neste espaço.', type: 'content' }];
     setSlides(next); setActive(next.length - 1);
   }
-  function duplicateSlide() {\n    const copy = { ...slides[active], label: (slides[active]?.label || 'Slide') + ' (cópia)' };\n    const next = [...slides.slice(0, active + 1), copy, ...slides.slice(active + 1)];\n    setSlides(next); setActive(active + 1);\n  }\n  function removeSlide() {
+  function duplicateSlide() {
+    const copy = { ...slides[active], label: (slides[active]?.label || 'Slide') + ' (cópia)' };
+    const next = [...slides.slice(0, active + 1), copy, ...slides.slice(active + 1)];
+    setSlides(next); setActive(active + 1);
+  }
+  function removeSlide() {
     if (slides.length <= 1) return;
     const next = slides.filter((_, i) => i !== active);
     setSlides(next); setActive(Math.max(0, active - 1));
