@@ -17,7 +17,7 @@ const initialSlides = [
 
 function App() {
   const [screen, setScreen] = useState('home');
-  const [mode, setMode] = useState('assistida');
+  const [mode, setMode] = useState('pesquisa');
   const [topic, setTopic] = useState('');
   const [course, setCourse] = useState('Direito Penal');
   const [slides, setSlides] = useState(initialSlides);
@@ -35,7 +35,6 @@ function App() {
   const [authToken, setAuthToken] = useState(() => localStorage.getItem('slidecore-token') || '');
   const [authUser, setAuthUser] = useState(null);
   const [isGenerating, setIsGenerating] = useState(false);
-  const [isGeneratingImage, setIsGeneratingImage] = useState(false);
   const [showBackupPrompt, setShowBackupPrompt] = useState(false);
   const [acknowledgedDataLoss, setAcknowledgedDataLoss] = useState(false);
   useEffect(() => {
@@ -78,7 +77,7 @@ function App() {
     setIsGenerating(true); setProjectName(title);
     try {
       let nextSlides;
-      if (mode === 'assistida') {
+      if (mode === 'pesquisa') {
         const response = await fetch('/api/research/search', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ course, topic: title })
@@ -110,7 +109,7 @@ function App() {
             title: (part.split(/[.!?:\n]/)[0] || 'Desenvolvimento').slice(0, 100),
             body: part.slice(0, 1800), type: i % 2 ? 'cards' : 'content' })),
           { label: 'Conclusão', title: 'Síntese e reflexão', body: 'Retome a questão central, destaque os aprendizados e apresente uma conclusão fundamentada.', type: 'content' }];
-        setNotice('Seu conteúdo foi distribuído em uma estrutura editável. Nenhuma IA foi utilizada.');
+        setNotice('Seu conteúdo foi distribuído em uma estrutura editável. A organização é feita localmente, sem IA.');
       }
       setSlides(nextSlides); setProjectName(title);
     } catch (error) {
@@ -461,11 +460,11 @@ function App() {
         <input className="topic-input" value={topic} onChange={e=>setTopic(e.target.value)} placeholder="Ex.: Dolo eventual e culpa consciente"/>{suggestedTopics.length > 0 && <div className="suggested-topics"><span>SUGESTÕES DE TEMA</span><div>{suggestedTopics.map(item=><button type="button" key={item} onClick={()=>setTopic(item)}>{item}</button>)}</div></div>}
         <div className="field-label field-spaced">03 <span>COMO VAMOS TRABALHAR O CONTEÚDO?</span></div>
         <div className="mode-options">
-          <button className={mode==='assistida'?'mode-card selected':'mode-card'} onClick={()=>setMode('assistida')}><span className="mode-icon"><Sparkles/></span><b>Pesquisa na internet</b><small>Busque publicações acadêmicas e encontre caminhos para aprofundar o tema.</small><span className="radio-dot"/></button>
+          <button className={mode==='pesquisa'?'mode-card selected':'mode-card'} onClick={()=>setMode('pesquisa')}><span className="mode-icon"><Sparkles/></span><b>Pesquisa na internet</b><small>Busque publicações acadêmicas e encontre caminhos para aprofundar o tema.</small><span className="radio-dot"/></button>
           <button className={mode==='meu-conteudo'?'mode-card selected':'mode-card'} onClick={()=>setMode('meu-conteudo')}><span className="mode-icon"><BookOpen/></span><b>Meu conteúdo</b><small>Insira seu material para distribuir em uma sequência editável de slides.</small><span className="radio-dot"/></button>
         </div>
         {mode==='meu-conteudo' && <textarea className="content-input" value={content} onChange={e=>setContent(e.target.value)} placeholder="Cole aqui seu texto, anotações ou material de estudo..."/>}
-        <button className="primary-btn full-btn" onClick={generate} disabled={isGenerating}>{isGenerating ? 'Criando sua estrutura...' : 'Pesquisar e montar estrutura'} <ArrowRight size={18}/></button>
+        <button className="primary-btn full-btn" onClick={generate} disabled={isGenerating}>{isGenerating ? (mode === 'pesquisa' ? 'Pesquisando fontes...' : 'Organizando conteúdo...') : 'Pesquisar e montar estrutura'} <ArrowRight size={18}/></button>
         <p className="privacy-note"><ShieldCheck size={14}/> Você mantém o controle e poderá revisar cada informação.</p><p className="legal-note">A pesquisa consulta bases públicas (OpenAlex, Crossref e Wikipédia) e sugere buscas em portais oficiais. Os resultados não substituem a leitura das fontes originais.</p>
       </div>
     </main>}
