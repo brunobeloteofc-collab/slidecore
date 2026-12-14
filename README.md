@@ -7,7 +7,7 @@ Plataforma web de criação de apresentações acadêmicas. O primeiro recorte a
 - Frontend: React 18 + Vite.
 - Editor e exportação: PptxGenJS (PowerPoint editável) e jsPDF.
 - API: Node.js + Express.
-- Persistência: PostgreSQL + Prisma.
+- Persistência: PostgreSQL + Prisma, exclusivamente para contas e controle agregado de uso da IA. As apresentações não são persistidas.
 - Segurança: Helmet, CORS, rate limiting, bcrypt e JWT.
 - IA: OpenAI Responses API, configurável por variável de ambiente.
 - Hospedagem planejada: Render Blueprint.
@@ -59,10 +59,9 @@ O Vite encaminha as chamadas `/api` para a API local na porta 3000.
 - Personalização da cor de destaque.
 - Upload de imagens com compressão no navegador e geração de ilustrações por IA sob demanda.
 - Inclusão de imagens em PowerPoint e PDF.
-- Salvamento automático local, retomada do rascunho e backup/importação JSON.
+- Edição temporária em memória durante a sessão, com backup/importação JSON manual. Nenhum conteúdo de apresentação é salvo no banco ou no armazenamento persistente do navegador.
 - Exportação PowerPoint (.pptx) e PDF.
-- Cadastro e login por e-mail/senha, exclusão de conta e exclusão de projetos em nuvem.
-- API de projetos na nuvem com isolamento por usuário.
+- Cadastro e login por e-mail/senha e exclusão de conta. As contas mantêm somente dados cadastrais e credenciais; não existe biblioteca nem sincronização de apresentações.
 - Pipeline GitHub Actions com auditoria de dependências, migrações PostgreSQL, teste de integração da API e build de produção.
 
 ## Documentos legais em revisão
@@ -84,7 +83,7 @@ Nunca coloque segredos em commits ou no frontend.
 - A conta usa senha e token JWT; verificação de e-mail, recuperação de senha e login Google ainda não foram implementados.
 - A IA de texto e imagem depende de uma chave API própria e de faturamento habilitado na plataforma correspondente. Manter o Render no plano gratuito não elimina eventuais custos de uso da API OpenAI nem excedentes de banda/pipeline.
 - A geração de imagens por IA e a biblioteca completa de modelos visuais ainda estão em desenvolvimento.
-- O rascunho anônimo fica no navegador. A sincronização entre dispositivos exige login.
+- As apresentações existem apenas em memória durante a sessão. Ao confirmar a ciência após a exportação, o conteúdo é descartado; fechar a aba ou sair da conta também encerra o rascunho. O backup manual é a única forma de preservar o trabalho.
 - Ainda são necessários testes funcionais de ponta a ponta e conferência visual dos arquivos exportados.
 
 ## Identidade
