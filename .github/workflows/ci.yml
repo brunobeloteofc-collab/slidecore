@@ -47,5 +47,7 @@ jobs:
         run: npx prisma migrate deploy
       - name: API and PostgreSQL integration test
         run: node scripts/smoke-test.js
+      - name: Export format smoke test
+        run: node scripts/export-smoke-test.js
       - name: Build production bundle
         run: npm run build
