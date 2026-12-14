@@ -64,6 +64,7 @@ function App() {
       const saved = JSON.parse(localStorage.getItem('slidecore-project-v1') || '{}');
       if (saved.slides?.length) {
         setSlides(saved.slides);
+        setCloudProjectId('');
         setCourse(saved.course || 'Direito Penal');
         setTopic(saved.topic || '');
         setProjectName(saved.projectName || 'Minha apresentação');
@@ -77,6 +78,7 @@ function App() {
   }
 
   function startBuilder(selectedCourse = course) {
+    setCloudProjectId('');
     setCourse(selectedCourse);
     setScreen('create');
     setMenuOpen(false);
@@ -88,6 +90,7 @@ function App() {
       return;
     }
     setIsGenerating(true);
+    setCloudProjectId('');
     setProjectName(title);
     try {
       const response = await fetch('/api/ai/structure', {
@@ -253,7 +256,7 @@ function App() {
       try {
         const data = JSON.parse(String(reader.result || '{}'));
         if (data.format !== 'slidecore-project' || !Array.isArray(data.slides) || !data.slides.length) throw new Error('Formato inválido');
-        setSlides(data.slides); setProjectName(data.projectName || 'Projeto importado');
+        setSlides(data.slides); setCloudProjectId(''); setProjectName(data.projectName || 'Projeto importado');
         setCourse(data.course || 'Direito Penal'); setTopic(data.topic || '');
         setAccent(data.accent || '42D9F5'); setActive(0);
         setNotice('Projeto importado e salvo neste dispositivo.');
