@@ -48,7 +48,8 @@ app.use('/api', apiLimiter);
 const registerSchema = z.object({
   name: z.string().trim().min(2).max(80),
   email: z.email().transform(value => value.toLowerCase()),
-  password: z.string().min(10).max(128)
+  password: z.string().min(10).max(128),
+  acceptedTerms: z.literal(true)
 });
 const loginSchema = z.object({
   email: z.email().transform(value => value.toLowerCase()),
@@ -276,7 +277,7 @@ app.post('/api/auth/register', authLimiter, async (req, res, next) => {
     const existing = await prisma.user.findUnique({ where: { email: parsed.data.email } });
     if (existing) return res.status(409).json({ error: 'Este e-mail já possui uma conta.' });
     const passwordHash = await bcrypt.hash(parsed.data.password, 12);
-    const user = await prisma.user.create({ data: { name: parsed.data.name, email: parsed.data.email, passwordHash } });
+    const user = await prisma.user.create({ data: { name: parsed.data.name, email: parsed.data.email, passwordHash, termsAcceptedAt: new Date(), termsVersion: '2026-12-14' } });
     return res.status(201).json({ token: issueToken(user), user: safeUser(user) });
   } catch (error) { return next(error); }
 });
