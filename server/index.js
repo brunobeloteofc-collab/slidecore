@@ -70,16 +70,6 @@ function issueToken(user) {
 function safeUser(user) {
   return { id: user.id, name: user.name, email: user.email };
 }
-async function consumeAiQuota(kind, limit) {
-  const day = new Date().toISOString().slice(0, 10);
-  const usage = await prisma.aiUsage.upsert({
-    where: { key_day: { key: 'global:' + kind, day } },
-    create: { key: 'global:' + kind, day, count: 1 },
-    update: { count: { increment: 1 } }
-  });
-  return usage.count <= limit;
-}
-
 function requireAuth(req, res, next) {
   const value = req.headers.authorization || '';
   const token = value.startsWith('Bearer ') ? value.slice(7) : '';
