@@ -106,3 +106,8 @@
 
 
 .data-note{max-width:650px;margin:8px auto 0;color:#7489a5;font-size:9px;line-height:1.6;text-align:center}
+
+
+.account-danger-actions{display:grid;gap:10px}
+.delete-account-btn{border:0;background:none;color:#ff9caa;font-size:10px;padding:7px;text-decoration:underline;text-underline-offset:3px}
+.delete-account-btn:hover{color:#ffd3db}
