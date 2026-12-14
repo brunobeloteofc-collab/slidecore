@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, Sparkles, Layers3, Presentation, ShieldCheck, WandSparkles, FileDown, Plus, X, Check, ChevronRight, Scale, BookOpen, Gavel, Landmark, Search, Menu, Download, LayoutTemplate, Clock3, Zap, Trash2, Copy, Bold, Italic, Underline, Palette, Type } from 'lucide-react';
+import { ArrowRight, Sparkles, Layers3, Presentation, ShieldCheck, WandSparkles, FileDown, Plus, X, Check, ChevronRight, Scale, BookOpen, Gavel, Landmark, Search, Menu, Download, LayoutTemplate, Clock3, Zap, Trash2, Copy, Bold, Italic, Underline, Palette, Type, GraduationCap, Atom, BriefcaseBusiness, Cpu, Globe2, HeartPulse } from 'lucide-react';
 
 const subjects = [
   { name: 'Direito Penal', detail: 'Teoria do crime, dolo, culpa e muito mais', icon: Gavel, color: 'violet', topics: ['Teoria do Crime','Dolo e Culpa','Concurso de Pessoas','Iter Criminis','Erro de Tipo e de Proibição'] },
@@ -9,6 +9,36 @@ const subjects = [
   { name: 'Direito Administrativo', detail: 'Administração pública e seus poderes', icon: ShieldCheck, color: 'blue', topics: ['Atos Administrativos','Poder de Polícia','Licitações e Contratos','Responsabilidade do Estado'] },
   { name: 'Teoria Geral do Direito', detail: 'Conceitos e fundamentos jurídicos', icon: Scale, color: 'cyan', topics: ['Fontes do Direito','Norma Jurídica','Hermenêutica','Relação Jurídica'] },
 ];
+
+const designProfiles = {
+  law: { label: 'Jurídico', accent: 'D6B36A', icon: Gavel },
+  history: { label: 'História', accent: 'D49A63', icon: Landmark },
+  science: { label: 'Ciência', accent: '65D9D0', icon: Atom },
+  technology: { label: 'Tecnologia', accent: '9B8CFF', icon: Cpu },
+  business: { label: 'Negócios', accent: 'E6B96A', icon: BriefcaseBusiness },
+  health: { label: 'Saúde', accent: '70D6A0', icon: HeartPulse },
+  geography: { label: 'Geografia', accent: '66BCEB', icon: Globe2 },
+  humanities: { label: 'Humanidades', accent: 'D89CCB', icon: BookOpen },
+  general: { label: 'Acadêmico', accent: '62CDEB', icon: GraduationCap }
+};
+function detectDesignProfile(course, topic) {
+  const text = (String(course || '') + ' ' + String(topic || '')).toLowerCase();
+  if (/direito|juríd|jurid|crime|penal|constitui|processo|lei|justiça|justica|tribunal|estado|contrato/.test(text)) return 'law';
+  if (/histór|histor|guerra|revolução|revolucao|império|imperio|antiguidade|idade média|idade media/.test(text)) return 'history';
+  if (/tecnolog|inteligência artificial|inteligencia artificial|comput|programa|software|internet|robót|robot|cibernét|cibernet/.test(text)) return 'technology';
+  if (/empresa|negócio|negocio|marketing|administra|econom|finanças|financas|empreendedor|gestão|gestao/.test(text)) return 'business';
+  if (/saúde|saude|medicina|anatom|fisiolog|enferm|biolog|célula|celula|genét|genet|corpo humano/.test(text)) return 'health';
+  if (/física|fisica|química|quimica|matem|ciência|ciencia|pesquisa|laborat|astronom|átomo|atomo/.test(text)) return 'science';
+  if (/geograf|clima|território|territorio|mapa|geopolít|geopolit|meio ambiente|ecolog/.test(text)) return 'geography';
+  if (/filosof|sociolog|psicolog|literat|arte|cultura|comunica|educa|ética|etica/.test(text)) return 'humanities';
+  return 'general';
+}
+function compactResearchText(value, max = 88) {
+  const clean = String(value || '').replace(/<[^>]*>/g, ' ').replace(/&[^;]+;/g, ' ').replace(/https?:\\/\\/\\S+/g, '').replace(/\\s+/g, ' ').trim();
+  const sentence = clean.split(/(?<=[.!?])\\s+/)[0] || clean;
+  return sentence.length > max ? sentence.slice(0, max - 1).trim().replace(/[,;:]$/, '') + '…' : sentence;
+}
+
 const initialSlides = [
   { label: 'Capa', title: 'TEORIA DO CRIME', body: 'Uma análise dos elementos estruturais do conceito analítico de crime.', type: 'cover' },
   { label: 'Conceito', title: 'O que é crime?', body: 'Fato típico, ilícito e culpável. A estrutura tripartida organiza a análise jurídica da infração penal.', type: 'content' },
@@ -43,6 +73,7 @@ function App() {
   const [fontFamily, setFontFamily] = useState('Aptos');
   const [textColor, setTextColor] = useState('#EAF3FF');
   const [fontSize, setFontSize] = useState(15);
+  const [designTheme, setDesignTheme] = useState('general');
   useEffect(() => {
     if (!authToken) { setAuthUser(null); return; }
     localStorage.setItem('slidecore-token', authToken);
@@ -71,10 +102,12 @@ function App() {
   const current = slides[active] || slides[0];
   const progress = useMemo(() => Math.round(((active + 1) / Math.max(slides.length, 1)) * 100), [active, slides.length]);
   const suggestedTopics = subjects.find(item => item.name === course)?.topics || [];
-  const ThemeIcon = course.includes('Penal') ? Gavel : course.includes('Constitucional') ? Landmark : course.includes('Processo') ? Scale : course.includes('Civil') ? BookOpen : course.includes('Administrativo') ? ShieldCheck : GraduationCap;
+  const ThemeIcon = designProfiles[designTheme]?.icon || GraduationCap;
+  const activeDesign = designProfiles[designTheme] || designProfiles.general;
 
   function startBuilder(selectedCourse = course) {
     setCourse(selectedCourse);
+    setDesignTheme(detectDesignProfile(selectedCourse, topic));
     setScreen('create');
     setMenuOpen(false);
   }
@@ -82,6 +115,8 @@ function App() {
     const title = topic.trim() || 'Fundamentos do Direito';
     if (mode === 'meu-conteudo' && !content.trim()) { setNotice('Cole seu conteúdo antes de solicitar a organização.'); return; }
     setIsGenerating(true); setProjectName(title);
+    const detectedTheme = detectDesignProfile(course, title);
+    const visualProfile = designProfiles[detectedTheme];
     try {
       let nextSlides;
       if (mode === 'pesquisa') {
@@ -92,7 +127,7 @@ function App() {
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || 'Não foi possível pesquisar agora.');
         const found = data.results || [];
-        const titles = found.slice(0, 6).map(item => String(item.title || '').split(/[.!?;]/)[0].slice(0, 52).trim());
+        const titles = found.slice(0, 6).map(item => compactResearchText(item.title, 52));
         nextSlides = [
           { label: 'Tema', title: title.toUpperCase(), body: course + ' • APRESENTAÇÃO ACADÊMICA', type: 'cover' },
           { label: 'Mapa mental', title: 'VISÃO GERAL', body: titles.map((p,i)=>(i+1)+'. '+p).join('\n'), type: 'mindmap' },
@@ -102,9 +137,10 @@ function App() {
           const points = String(item.snippet || '').split(/\n+|(?<=[.!?])\s+/).map(p=>p.trim()).filter(p=>p.length>12).map(p=>p.slice(0,72).trim()).slice(0,3);
           nextSlides.push({
             label: 'Ponto ' + (i + 1),
-            title: String(item.title || '').split(/[.!?;]/)[0].slice(0,48).toUpperCase(),
+            title: compactResearchText(item.title, 44).toUpperCase(),
             body: [...points.map(p=>'• '+(p.length>145?p.slice(0,142)+'…':p)), item.year ? '• Ano: ' + item.year : '', '• Fonte: ' + item.source].filter(Boolean).join('\n'),
-            type: ['cards','split','visual','quote','timeline','comparison'][i % 6],
+            type: ['visual','split','cards','timeline','comparison','quote'][i % 6],
+            visualRole: ['image-feature','editorial','key-points','sequence','contrast','quote'][i % 6],
             references: [{ title: item.title, url: item.url, source: item.source, year: item.year }]
           });
         });
@@ -131,14 +167,46 @@ function App() {
         ];
         setNotice('Conteúdo organizado em slides fixos, com tópicos-chave e mapa mental. A sequência preserva o material fornecido.');
       }
-      setSlides(nextSlides); setProjectName(title);
+      setDesignTheme(detectedTheme); setAccent(visualProfile.accent);\n      const illustrated = await attachAutomaticVisuals(nextSlides, title);\n      setSlides(illustrated); setProjectName(title);
     } catch (error) {
-      setSlides([{ label: 'Capa', title: title.toUpperCase(), body: course + ' / APRESENTAÇÃO ACADÊMICA', type: 'cover' },
+      setDesignTheme(detectedTheme); setAccent(visualProfile.accent);\n      setSlides([{ label: 'Capa', title: title.toUpperCase(), body: course + ' / APRESENTAÇÃO ACADÊMICA', type: 'cover' },
         { label: 'Introdução', title: 'Contextualização', body: content.trim() || 'Apresente aqui o contexto, a relevância e os conceitos essenciais do tema.', type: 'content' },
         { label: 'Desenvolvimento', title: 'Pontos fundamentais', body: 'Desenvolva os principais conceitos e acrescente referências verificadas.', type: 'cards' },
         { label: 'Conclusão', title: 'Síntese e reflexão', body: 'Retome a questão central e apresente uma conclusão fundamentada.', type: 'content' }]);
       setNotice(error.message + ' Foi criada uma estrutura inicial editável.');
     } finally { setActive(0); setScreen('editor'); setIsGenerating(false); }
+  }
+  async function attachAutomaticVisuals(deck, subject) {
+    const candidates = deck.map((slide, index) => ({ slide, index }))
+      .filter(({ slide, index }) => index > 1 && slide.type !== 'quote' && slide.type !== 'mindmap' && !slide.image)
+      .slice(0, 3);
+    if (!candidates.length) return deck;
+    const illustrated = [...deck];
+    await Promise.all(candidates.map(async ({ slide, index }) => {
+      try {
+        const query = [subject, slide.title].filter(Boolean).join(' ');
+        const response = await fetch('/api/research/images?q=' + encodeURIComponent(query));
+        if (!response.ok) return;
+        const data = await response.json();
+        const item = data.results?.[0];
+        if (!item?.thumb) return;
+        const imageResponse = await fetch(item.thumb);
+        if (!imageResponse.ok) return;
+        const blob = await imageResponse.blob();
+        if (!blob.type.startsWith('image/') || blob.size > 5 * 1024 * 1024) return;
+        const imageData = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result));
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+        illustrated[index] = {
+          ...slide, image: imageData,
+          imageCredit: { title: item.title, artist: item.artist || 'Autor não identificado', license: item.license, page: item.page, licenseUrl: item.licenseUrl }
+        };
+      } catch { /* Ilustração é complementar; a apresentação continua sem ela. */ }
+    }));
+    return illustrated;
   }
   function updateSlide(key, value) {
     setSlides(items => items.map((s, i) => i === active ? { ...s, [key]: value } : s));
@@ -271,7 +339,7 @@ function App() {
       try {
         const data = JSON.parse(String(reader.result || '{}'));
         if (data.format !== 'slidecore-project' || !Array.isArray(data.slides) || !data.slides.length) throw new Error('Formato inválido');
-        setSlides(data.slides); setProjectName(data.projectName || 'Projeto importado');
+        setSlides(data.slides); setProjectName(data.projectName || 'Projeto importado'); setDesignTheme(detectDesignProfile(data.course || course, data.topic || ''));
         setCourse(data.course || 'Direito Penal'); setTopic(data.topic || '');
         setAccent(data.accent || '42D9F5'); setActive(0);
         setNotice('Projeto importado para esta sessão. Exporte um backup para mantê-lo.');
@@ -337,7 +405,7 @@ function App() {
       } else {
         pdf.text(pdf.splitTextToSize(slide.body || '', bodyWidth), 52, type === 'timeline' ? 255 : type === 'cover' ? 255 : 235);
       }
-      if (slide.image) pdf.addImage(slide.image, 'JPEG', pageW - 270, 145, 210, 160);
+      if (slide.image) { pdf.addImage(slide.image, 'JPEG', pageW - 270, 145, 210, 160); if (slide.imageCredit) { pdf.setFontSize(6); pdf.setTextColor(150,165,184); pdf.text(pdf.splitTextToSize('Imagem: ' + slide.imageCredit.artist + ' · ' + slide.imageCredit.license, 210), pageW - 270, 315); } }
       pdf.setTextColor(129, 152, 184); pdf.setFont('helvetica', 'normal'); pdf.setFontSize(8);
       if (index === 0) { pdf.setTextColor(129,152,184); pdf.setFontSize(9); pdf.text('SLIDECORE', pageW - 125, pageH - 28); }
       pdf.text(String(index + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0'), pageW - 95, pageH - 28);
@@ -355,7 +423,7 @@ function App() {
     const { default: pptxgen } = await import('pptxgenjs-plus');
     const pptx = new pptxgen();
     pptx.layout = 'LAYOUT_WIDE';
-    pptx.author = 'SlideCore | By Bruno Belote';
+    pptx.author = 'SlideCore';
     pptx.subject = topic || 'Apresentação acadêmica';
     pptx.title = projectName || topic || 'Apresentação SlideCore';
     pptx.company = 'SlideCore';
@@ -365,7 +433,7 @@ function App() {
       const page = pptx.addSlide();
       const type = slide.type || 'content';
       const cover = type === 'cover';
-      page.background = { color: '071225' };
+      page.background = { color: activeDesign.accent === 'D6B36A' ? '111827' : '071225' };
       page.addShape(pptx.ShapeType.rect, {
         x: 0, y: 0, w: 0.16, h: 7.5,
         line: { color: accent, transparency: 100 }, fill: { color: accent }
@@ -401,7 +469,7 @@ function App() {
           line: { color: accent, transparency: 100 }, fill: { color: accent }
         }));
       }
-      if (slide.image) page.addImage({ data: slide.image, x: 8.25, y: 1.55, w: 3.5, h: 3.5 });
+      if (slide.image) { page.addImage({ data: slide.image, x: 8.25, y: 1.55, w: 3.5, h: 3.5, transparency: 0 }); if (slide.imageCredit) page.addText('Imagem: ' + slide.imageCredit.artist + ' · ' + slide.imageCredit.license, { x: 8.25, y: 5.12, w: 3.5, h: 0.28, fontFace: 'Aptos', fontSize: 6, color: 'AAB8CA', margin: 0, fit: 'shrink' }); }
       const bodyOptions = {
         fontFace: type === 'quote' ? 'Georgia' : 'Aptos',
         fontSize: fontSize, fontFace: fontFamily,
@@ -553,7 +621,7 @@ function App() {
       <div className="editor-layout">
         <aside className="slide-sidebar"><div className="sidebar-title">SLIDES <span>{slides.length}</span></div>{slides.map((s,i)=><button key={i} onClick={()=>setActive(i)} className={active===i?'slide-thumb active':'slide-thumb'}><span className="thumb-number">{String(i+1).padStart(2,'0')}</span><div className="thumb-preview"><b>{s.title}</b><i/><i/></div><small>{s.label}</small></button>)}<button className="add-slide" onClick={addSlide}><Plus size={15}/> Adicionar slide</button><button className="add-slide duplicate-slide" onClick={duplicateSlide}><Layers3 size={14}/> Duplicar atual</button></aside>
         <section className="canvas-area"><div className="canvas-toolbar"><span><span className="live-dot"/> EDITOR DE APRESENTAÇÃO</span><span>FORMATO 16:9 · {progress}% DA SEQUÊNCIA</span></div>
-          <div className={'slide-canvas layout-' + (current?.type || 'content') + ' skin-' + (active % 6) + (current?.image ? ' has-image' : '')} style={{ '--slide-accent': '#' + accent, '--slide-font': fontFamily, '--slide-text': textColor, '--slide-size': fontSize + 'px' }}><div className="canvas-decoration"/><div className="slide-orbit"/><div className="topic-watermark-icon"><ThemeIcon size={112} strokeWidth={0.8}/></div>{current?.image && <img className="slide-image" src={current.image} alt="Ilustração deste slide"/>}<div className="canvas-content"><div className="canvas-kicker">{course.toUpperCase()} <span>•</span> {String(active+1).padStart(2,'0')}</div><textarea aria-label="Título do slide" className="canvas-title" value={current?.title || ''} onChange={e=>updateSlide('title',e.target.value)} rows={2}/><div className="canvas-line"/>{current?.type === 'mindmap' ? <div className="mindmap-board" aria-label="Mapa mental">{(current?.body || '').split('\n').filter(Boolean).map((node,i)=><div className={'mindmap-node node-'+i} key={i}><span>{node.replace(/^\d+\.\s*/, '')}</span></div>)}</div> : <div id="slide-rich-body" className="canvas-body rich-body" contentEditable suppressContentEditableWarning onBlur={e=>changeBodyHtml(e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{__html: current?.bodyHtml || (current?.body || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br/>')}}/>}<div className="canvas-watermark">{active===0?'SLIDECORE':''}</div><div className="canvas-footer"><span>{active===0?'SLIDECORE':''}</span><span>{String(active+1).padStart(2,'0')} / {String(slides.length).padStart(2,'0')}</span></div></div></div>
+          <div className={'slide-canvas theme-' + designTheme + ' layout-' + (current?.type || 'content') + ' skin-' + (active % 6) + (current?.image ? ' has-image' : '')} style={{ '--slide-accent': '#' + activeDesign.accent, '--slide-font': fontFamily, '--slide-text': textColor, '--slide-size': fontSize + 'px' }}><div className="canvas-decoration"/><div className="slide-orbit"/><div className="topic-watermark-icon"><ThemeIcon size={112} strokeWidth={0.8}/></div>{current?.image && <img className="slide-image" src={current.image} alt={'Ilustração: ' + current.title}/>} {current?.imageCredit && <a className="image-attribution" href={current.imageCredit.page} target="_blank" rel="noreferrer">{current.imageCredit.license} · créditos</a>}<div className="canvas-content"><div className="canvas-kicker">{course.toUpperCase()} <span>•</span> {String(active+1).padStart(2,'0')}</div><textarea aria-label="Título do slide" className="canvas-title" value={current?.title || ''} onChange={e=>updateSlide('title',e.target.value)} rows={2}/><div className="canvas-line"/>{current?.type === 'mindmap' ? <div className="mindmap-board" aria-label="Mapa mental">{(current?.body || '').split('\n').filter(Boolean).map((node,i)=><div className={'mindmap-node node-'+i} key={i}><span>{node.replace(/^\d+\.\s*/, '')}</span></div>)}</div> : <div id="slide-rich-body" className="canvas-body rich-body" contentEditable suppressContentEditableWarning onBlur={e=>changeBodyHtml(e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{__html: current?.bodyHtml || (current?.body || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br/>')}}/>}<div className="canvas-watermark">{active===0?'SLIDECORE':''}</div><div className="canvas-footer"><span>{active===0?'SLIDECORE':''}</span><span>{String(active+1).padStart(2,'0')} / {String(slides.length).padStart(2,'0')}</span></div></div></div>
           <div className="canvas-nav"><button className="ghost-btn" disabled={active===0} onClick={()=>setActive(active-1)}>Anterior</button><span>{active+1} de {slides.length}</span><button className="ghost-btn" disabled={active===slides.length-1} onClick={()=>setActive(active+1)}>Próximo <ArrowRight size={14}/></button></div>
         </section>
         <aside className="properties-panel"><div className="sidebar-title">PROPRIEDADES</div><div className="property-group"><label>Nome do projeto</label><input value={projectName} onChange={e=>setProjectName(e.target.value)}/></div><div className="property-group"><label>Identificação do slide</label><input value={current?.label || ''} onChange={e=>updateSlide('label',e.target.value)}/></div><div className="property-group"><label>Composição visual</label><div className="layout-choice layout-choice-grid">{[['cover','Capa'],['content','Tópicos'],['cards','Destaque'],['quote','Citação'],['timeline','Cronologia'],['comparison','Comparação'],['mindmap','Mapa mental'],['split','Editorial'],['visual','Visual'],['minimal','Minimalista'],['poster','Pôster']].map(([type,label])=><button key={type} aria-label={'Layout '+label} title={label} className={'layout-swatch ' + (current?.type===type?'selected':'')} onClick={()=>chooseLayout(type)}/>)}</div><small>Escolha a composição deste slide</small></div><div className="property-group image-tools"><label>Imagem do slide</label><input id="slide-image-input" type="file" accept="image/*" hidden onChange={uploadSlideImage}/><button className="ghost-btn" onClick={()=>document.getElementById('slide-image-input')?.click()}><FileDown size={13}/> Enviar imagem</button><div className="free-image-search"><input aria-label="Pesquisar imagens livres" placeholder="Pesquisar imagem..." value={imageQuery} onChange={e=>setImageQuery(e.target.value)} onKeyDown={e=>e.key==='Enter'&&searchFreeImages()}/><button className="ghost-btn" disabled={imageSearching} onClick={searchFreeImages}><Search size={13}/>{imageSearching?'Buscando...':'Buscar imagens livres'}</button></div>{imageResults.length>0&&<div className="free-image-results">{imageResults.map(item=><button key={item.page} title={item.title} onClick={()=>selectFreeImage(item)}><img src={item.thumb} alt={item.title}/><span>{item.title}</span><small>{item.license} · {item.artist||'Autor não identificado'}</small></button>)}</div>}{current?.image && <button className="remove-image-btn" onClick={removeSlideImage}>Remover imagem</button>}<small>Pesquisa no Wikimedia Commons, com licença identificada. Algumas imagens exigem atribuição ou compartilhamento pela mesma licença. Consulte a página original.</small></div><div className="property-group"><label>Cor de destaque</label><div className="accent-options">{['42D9F5','6D8CFF','C084FC','F59E0B','4ADE80'].map(c=><button key={c} aria-label={'Cor '+c} title={'#'+c} style={{background:'#'+c}} className={accent===c?'accent-selected':''} onClick={()=>setAccent(c)}/>)}</div></div><div className="property-group"><label>Ordem do slide</label><div className="order-control"><button disabled={active===0} onClick={()=>{const n=[...slides];[n[active-1],n[active]]=[n[active],n[active-1]];setSlides(n);setActive(active-1)}}>↑</button><span>{active+1}</span><button disabled={active===slides.length-1} onClick={()=>{const n=[...slides];[n[active+1],n[active]]=[n[active],n[active+1]];setSlides(n);setActive(active+1)}}>↓</button></div></div><button className="delete-slide" onClick={removeSlide}><X size={14}/> Excluir slide</button></aside>
