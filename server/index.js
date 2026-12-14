@@ -277,9 +277,24 @@ app.post('/api/research/search', researchLimiter, async (req, res) => {
       siteSearch('Portal de Periódicos CAPES','periodicos.capes.gov.br','Base científica')
     ];
   }
+  // Fontes complementares disponíveis para qualquer área do conhecimento.
+  // O Google Acadêmico é oferecido como busca externa, pois não disponibiliza API pública oficial de pesquisa.
+  const complementarySearches = [
+    {
+      title: 'Google Acadêmico · literatura científica',
+      url: 'https://scholar.google.com/scholar?q=' + encoded,
+      source: 'Base científica', kind: 'academic_search'
+    },
+    siteSearch('Planalto · legislação federal e textos normativos', 'planalto.gov.br', 'Fonte oficial')
+  ];
+  const allSuggestedSearches = [
+    ...complementarySearches,
+    ...officialSearches.filter(item => !/planalto\.gov\.br|scholar\.google\.com/i.test(item.url))
+  ];
+
   res.json({
-    query, results: unique, suggestedSearches: officialSearches,
-    providers: ['OpenAlex', 'Crossref', 'Google Books', ...(healthTrack ? ['PubMed / NCBI'] : [])],
+    query, results: unique, suggestedSearches: allSuggestedSearches,
+    providers: ['OpenAlex', 'Crossref', 'Google Books', 'Google Acadêmico (busca complementar)', 'Portal Planalto (busca legislativa)', ...(healthTrack ? ['PubMed / NCBI'] : [])],
     notice: unique.length ? 'Resultados localizados em bases públicas. Abra e confira cada fonte antes de utilizar.' : 'As bases consultadas não retornaram resultados. Use as buscas sugeridas para ampliar a pesquisa.',
     partial: errors.length > 0, unavailable: errors
   });
