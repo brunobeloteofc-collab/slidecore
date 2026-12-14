@@ -103,3 +103,6 @@
 .cloud-project-open:hover{border-color:#4bcce9}
 .cloud-project-delete{border:1px solid rgba(255,132,152,.2);border-radius:9px;background:rgba(96,31,48,.25);color:#ff9caa;display:grid;place-items:center}
 .cloud-project-delete:hover{background:rgba(130,38,61,.45)}
+
+
+.data-note{max-width:650px;margin:8px auto 0;color:#7489a5;font-size:9px;line-height:1.6;text-align:center}
