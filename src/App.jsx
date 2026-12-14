@@ -92,6 +92,7 @@ function App() {
   const [authToken, setAuthToken] = useState(() => localStorage.getItem('slidecore-token') || '');
   const [authUser, setAuthUser] = useState(null);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [generationStage, setGenerationStage] = useState('Preparando sua apresentação…');
   const [showBackupPrompt, setShowBackupPrompt] = useState(false);
   const [acknowledgedDataLoss, setAcknowledgedDataLoss] = useState(false);
   const [imageQuery, setImageQuery] = useState('');
@@ -205,7 +206,7 @@ function App() {
   async function generate() {
     const title = topic.trim() || 'Fundamentos do Direito';
     if (mode === 'roteiro' && !content.trim()) { setNotice('Importe ou cole seu roteiro de tópicos antes de gerar.'); return; }
-    setIsGenerating(true); setProjectName(title);
+    setIsGenerating(true); setGenerationStage('Pesquisando fontes acadêmicas e oficiais…'); setProjectName(title);
     const detectedTheme = detectDesignProfile(course, title);
     const visualProfile = designProfiles[detectedTheme];
     try {
@@ -218,51 +219,41 @@ function App() {
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || 'Não foi possível pesquisar agora.');
         const found = data.results || [];
-        const isCellRespiration = /respira[cç][aã]o celular/i.test(title);
-        const academicFlow = isCellRespiration ? [
-          ['Conceito', 'RESPIRAÇÃO CELULAR', 'ATP\nGlicose\nOxidação\nMetabolismo energético', 'visual'],
-          ['Localização', 'COMPARTIMENTOS CELULARES', 'Citoplasma · Glicólise\nMatriz mitocondrial · Ciclo de Krebs\nMembrana interna · Cadeia respiratória', 'split'],
-          ['Finalidade', 'FUNÇÕES ENERGÉTICAS', 'ATP\nTransporte ativo\nBiossíntese\nReparo celular', 'cards'],
-          ['Etapas', 'VIAS METABÓLICAS', 'Glicólise → Piruvato → Ciclo de Krebs → Cadeia respiratória', 'timeline'],
-          ['Energia', 'SÍNTESE DE ATP', 'Elétrons\nGradiente de H⁺\nATP sintase\nFosforilação oxidativa', 'comparison'],
-          ['Aplicação', 'RELEVÂNCIA BIOMÉDICA', 'Metabolismo celular\nHipóxia\nDisfunção mitocondrial\nDoenças metabólicas', 'visual']
-        ] : [
-          ['Conceito', 'CONCEITOS-CHAVE', title + '\nDefinição\nClassificação\nCaracterísticas', 'visual'],
-          ['Contexto', 'CAMPOS DE APLICAÇÃO', 'Áreas\nSistemas\nContextos\nInterfaces', 'split'],
-          ['Finalidade', 'FATORES E FINALIDADES', 'Causas\nFunções\nVariáveis\nObjetivos', 'cards'],
-          ['Mecanismo', 'PROCESSOS E ETAPAS', 'Componentes\nEtapas\nMecanismos\nRelações', 'timeline'],
-          ['Evidências', 'EVIDÊNCIAS CIENTÍFICAS', 'Estudos\nResultados\nIndicadores\nLimitações', 'comparison'],
-          ['Aplicação', 'IMPACTOS E APLICAÇÕES', 'Prática profissional\nTecnologia\nSociedade\nInovação', 'visual']
-        ];
-        const sourceItems = [...found.filter(item => item.kind === 'academic' && item.source !== 'PubMed / NCBI').slice(0, 4), ...found.filter(item => item.source === 'PubMed / NCBI').slice(0, 2), ...found.filter(item => item.kind === 'book').slice(0, 3)];
-        let researchArt=[];
-        if(aiAvailable){
-          try{
-            const artResponse=await fetch('/api/ai/compose',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-              course,topic:title,
-              sections:academicFlow.map(([heading,label,body])=>({heading:label,points:body.split(/\\n| · | → /).filter(Boolean).slice(0,7)})),
-              research:[]
-            })});
-            if(artResponse.ok){const artData=await artResponse.json();researchArt=artData.slides||[];}
-          }catch{/* A estrutura local continua disponível se a IA estiver indisponível. */}
-        }
-        const artDirections=['editorial','swiss','cinematic','botanical','blueprint','brutalist','minimal'];
+        setGenerationStage('A IA está analisando o tema e desenhando a sequência visual…');
+        if (!aiAvailable) throw new Error('A IA não está disponível no servidor. Verifique a configuração da Cloudflare.');
+        const aiResponse = await fetch('/api/ai/compose', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            course, topic: title, sections: [],
+            research: found.slice(0, 10).map(item => ({
+              title: item.title, source: item.source, year: item.year,
+              snippet: String(item.snippet || '').slice(0, 650)
+            }))
+          })
+        });
+        const aiData = await aiResponse.json();
+        if (!aiResponse.ok) throw new Error(aiData.error || 'A IA não conseguiu planejar a apresentação.');
+        const plan = (aiData.slides || []).slice(0, 9);
+        if (plan.length < 3) throw new Error('A IA retornou poucos tópicos para montar uma apresentação consistente.');
         nextSlides = [
-          { label: 'Tema', title: title.toUpperCase(), body: '', type: 'cover', visualStyle: researchArt[0]?.visualStyle || (detectedTheme==='health'?'botanical':detectedTheme==='technology'?'blueprint':detectedTheme==='law'?'editorial':'cinematic') },
-          { label: 'Panorama', title: 'O QUE VOCÊ VAI ENTENDER', body: academicFlow.map((item,i)=>(i+1)+'. '+item[1]).join('\n'), type: researchArt[0]?.composition || 'infographic', visualStyle: researchArt[0]?.visualStyle || 'swiss' }
+          { label: 'Tema', title: title.toUpperCase(), body: '', type: 'cover', visualStyle: plan[0].visualStyle || 'cinematic' },
+          { label: 'Percurso', title: 'O QUE VOCÊ VAI ENTENDER', body: plan.map((item,i) => (i + 1) + '. ' + item.heading).join('\n'), type: 'agenda', visualStyle: 'editorial' }
         ];
-        academicFlow.forEach(([label, heading, body, type], i) => {
-          const related = sourceItems[i % Math.max(sourceItems.length,1)];
+        plan.forEach((item, i) => {
+          const linked = found[i % Math.max(found.length, 1)];
+          const chartData = Array.isArray(item.chartData) ? item.chartData.slice(0, 6) : [];
           nextSlides.push({
-            label, title: heading,
-            body,
-            type: researchArt[i]?.composition || type, visualStyle: researchArt[i]?.visualStyle || artDirections[(i+1)%artDirections.length], visualRole: label.toLowerCase(),
-            references: related ? [{ title: related.title, url: related.url, source: related.source, year: related.year }] : []
+            label: item.heading.slice(0, 28), title: item.heading.toUpperCase(),
+            body: (item.keywords || []).slice(0, 5).join('\n'),
+            type: chartData.length >= 2 ? 'chart' : item.composition,
+            visualStyle: item.visualStyle, chartData: chartData.length >= 2 ? chartData : undefined,
+            visualPrompt: item.visualPrompt || '',
+            references: linked ? [{ title: linked.title, url: linked.url, source: linked.source, year: linked.year }] : []
           });
         });
-        nextSlides.push({ label: 'Síntese', title: 'SÍNTESE VISUAL', body: academicFlow.slice(0,6).map(item=>item[0].toUpperCase()).join(' · '), type: researchArt[6]?.composition || 'quote', visualStyle: researchArt[6]?.visualStyle || 'minimal' });
-        setNotice(data.notice + ' Os slides apresentam tópicos curtos; consulte as fontes originais para desenvolver a explicação oral.');
-      } else {
+        setGenerationStage('Finalizando a composição visual e preparando o editor…');
+        setNotice(data.notice + ' A IA definiu a sequência, os formatos visuais e os recursos de cada slide. Revise o conteúdo e as fontes.');
+else {
         const lines = content.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
         const sections=[];
         const headingPattern=/^(?:\d+(?:\.\d+)*[.)]?\s*)?(INTRODUÇÃO|JUSTIFICATIVA|PROBLEMA(?: DE PESQUISA)?|HIPÓTESE(?:S)?|OBJETIVO(?:S)?(?: GERAL| ESPECÍFICOS)?|METODOLOGIA|MATERIAIS E MÉTODOS|REFERENCIAL TEÓRICO|FUNDAMENTAÇÃO TEÓRICA|REVISÃO(?: DA LITERATURA)?|RESULTADOS(?: E DISCUSSÃO)?|DISCUSSÃO|ANÁLISE(?: DOS DADOS)?|CONCLUSÃO|CONSIDERAÇÕES FINAIS|REFERÊNCIAS|CRONOGRAMA|[A-ZÁÉÍÓÚÂÊÔÃÕÇ0-9][A-ZÁÉÍÓÚÂÊÔÃÕÇ0-9 /()_-]{3,})$/i;
@@ -326,7 +317,7 @@ function App() {
         { label: 'Desenvolvimento', title: 'Pontos fundamentais', body: 'Desenvolva os principais conceitos e acrescente referências verificadas.', type: 'cards' },
         { label: 'Conclusão', title: 'Síntese e reflexão', body: 'Retome a questão central e apresente uma conclusão fundamentada.', type: 'content' }]);
       setNotice(error.message + ' Foi criada uma estrutura inicial editável.');
-    } finally { setActive(0); setScreen('editor'); setIsGenerating(false); }
+    } finally { setActive(0); setScreen('editor'); setIsGenerating(false); setGenerationStage('Preparando sua apresentação…'); }
   }
 
   async function applyChosenTopicImages(deck) {
@@ -936,11 +927,12 @@ function App() {
           <label className="outline-upload"><input type="file" accept=".txt,.md,.csv,.pdf,.docx" onChange={async e=>{const file=e.target.files?.[0];if(!file)return;try{setContent(await extractOutlineFile(file));setNotice('Arquivo carregado. Revise os tópicos antes de gerar.')}catch(error){setNotice(error.message)}}}/><span><BookOpen size={19}/> Importar roteiro PDF, DOCX, TXT ou Markdown</span><small>O arquivo é processado no navegador. Não precisa enviar o TCC completo.</small></label>
           <textarea className="content-input" value={content} onChange={e=>setContent(e.target.value)} placeholder={'INTRODUÇÃO\n• Contextualização\n• Problema de pesquisa\n\nOBJETIVOS\n• Objetivo geral\n• Objetivos específicos\n\nMETODOLOGIA\n• Tipo de pesquisa\n• Amostra\n• Procedimentos\n\nRESULTADOS\n• Principais achados\n• Gráficos e tabelas necessários'}/>
         </div>}
-        <button className="primary-btn full-btn" onClick={generate} disabled={isGenerating}>{isGenerating ? (mode === 'pesquisa' ? 'Pesquisando fontes...' : 'Montando apresentação...') : 'Gerar apresentação visual'} <ArrowRight size={18}/></button>
+        <button className="primary-btn full-btn" onClick={generate} disabled={isGenerating}>{isGenerating ? 'Criando apresentação…' : 'Gerar apresentação visual'} <ArrowRight size={18}/></button>
         <p className="privacy-note"><ShieldCheck size={14}/> Você mantém o controle e poderá revisar cada informação.</p><p className="legal-note">A pesquisa consulta bases públicas (OpenAlex, Crossref e Wikipédia) e sugere buscas em portais oficiais. Os resultados não substituem a leitura das fontes originais.</p>
       </div>
     </main>}
 
+    {isGenerating && <div className="generation-overlay" role="status" aria-live="polite"><div className="generation-dialog"><div className="generation-spinner"/><span className="eyebrow">SLIDECORE INTELLIGENCE</span><h2>Construindo sua apresentação</h2><p>{generationStage}</p><div className="generation-progress"><i/></div><small>Pesquisa · estrutura · direção de arte · recursos visuais</small></div></div>}
     {screen === 'editor' && <main className="editor-shell">
       <div className="editor-top"><button className="brand compact" onClick={()=>setScreen('home')}><span className="brand-mark"><Layers3 size={18}/></span><span className="brand-word">slidecore<span className="brand-dot">.</span><small>BY BRUNO BELOTE</small></span></button><div className="editor-doc"><span className="save-indicator"/> {projectName} <small>Projeto temporário · não salvo automaticamente</small></div><div className="editor-actions"><input id="project-import" type="file" accept="application/json,.json" hidden onChange={importProjectBackup}/><button className="ghost-btn" onClick={()=>document.getElementById('project-import')?.click()}>Abrir backup</button><button className="ghost-btn" onClick={()=>exportProjectBackup(false)}>Backup</button><button className="ghost-btn" onClick={()=>setScreen('create')}>Configurações</button><button className="ghost-btn" onClick={exportPDF}><FileDown size={15}/> PDF</button><button className="primary-btn small-btn" onClick={exportPowerPoint}><Download size={15}/> PowerPoint</button></div></div>
       <div className="mobile-export-bar" aria-label="Baixar apresentação">
@@ -950,7 +942,7 @@ function App() {
       <div className="editor-layout">
         <aside className="slide-sidebar"><div className="sidebar-title">SLIDES <span>{slides.length}</span></div>{slides.map((s,i)=><button key={i} onClick={()=>setActive(i)} className={active===i?'slide-thumb active':'slide-thumb'}><span className="thumb-number">{String(i+1).padStart(2,'0')}</span><div className="thumb-preview"><b>{s.title}</b><i/><i/></div><small>{s.label}</small></button>)}<button className="add-slide" onClick={addSlide}><Plus size={15}/> Adicionar slide</button><button className="add-slide duplicate-slide" onClick={duplicateSlide}><Layers3 size={14}/> Duplicar atual</button></aside>
         <section className="canvas-area"><div className="canvas-toolbar"><span><span className="live-dot"/> EDITOR DE APRESENTAÇÃO</span><span>FORMATO 16:9 · {progress}% DA SEQUÊNCIA</span></div>
-          <div className={'slide-canvas theme-' + designTheme + ' layout-' + (current?.type || 'content') + ' skin-' + (active % 6) + ' art-' + (current?.visualStyle || ['editorial','swiss','cinematic','botanical','blueprint','brutalist','minimal'][active % 7]) + (current?.image ? ' has-image' : '')} style={{ '--slide-accent': '#' + activeDesign.accent }}><div className="canvas-decoration"/><div className="slide-orbit"/><div className="topic-watermark-icon"><ThemeIcon size={112} strokeWidth={0.8}/></div>{current?.image && <img className="slide-image" src={current.image} alt={'Ilustração: ' + current.title}/>} {current?.imageCredit && <a className="image-attribution" href={current.imageCredit.page} target="_blank" rel="noreferrer">{current.imageCredit.license} · créditos</a>}<div className="canvas-content"><div className="canvas-kicker">{active === 0 ? '' : 'SLIDECORE'} <span>•</span> {String(active+1).padStart(2,'0')}</div><div ref={titleBoxRef} role="textbox" aria-label="Título do slide" aria-multiline="false" tabIndex={0} contentEditable suppressContentEditableWarning className="canvas-title text-box title-text-box" onMouseUp={rememberTextSelection} onKeyUp={rememberTextSelection} onPointerDown={e=>startTextBoxMove(e,'titleOffset')} onKeyDown={e=>{if(e.key==='Enter')e.preventDefault();}} onBlur={e=>{const text=e.currentTarget.innerText.replace(/[\r\n]+/g,' ').trim();updateSlide('title',text);updateSlide('titleHtml',e.currentTarget.innerHTML);}} style={{transform:current?.titleOffset?`translate(${current.titleOffset.x}%,${current.titleOffset.y}%)`:undefined}} dangerouslySetInnerHTML={{__html:current?.titleHtml || (current?.title||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}}/><div className="canvas-line"/>{(() => { const points=(current?.body||'').split('\n').filter(Boolean).map(v=>v.replace(/^\d+\.\s*/,'').replace(/^[-•*]\s*/,'')); const rich=<div id="slide-rich-body" className="canvas-body rich-body" contentEditable suppressContentEditableWarning onMouseUp={rememberTextSelection} onKeyUp={rememberTextSelection} onPointerDown={e=>startTextBoxMove(e,'bodyOffset')} onBlur={e=>{if(!e.relatedTarget?.closest?.('.slide-editor-tools'))changeBodyHtml(e.currentTarget.innerHTML)}} style={{transform:current?.bodyOffset?`translate(${current.bodyOffset.x}%,${current.bodyOffset.y}%)`:undefined}} dangerouslySetInnerHTML={{__html: current?.bodyHtml || (current?.body || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br/>')}}/>; if(current?.type==='chart' && current?.chartData?.length) return <div className="data-chart-board">{current.chartData.map((item,i)=>{const max=Math.max(...current.chartData.map(row=>row.value));return <div className="data-chart-row" key={i}><span>{item.label}</span><div className="data-chart-track"><i style={{width:Math.max(4,item.value/max*100)+'%'}}/></div><b>{item.value}</b></div>})}</div>; if(current?.type==='mindmap') return <div className="mindmap-board" aria-label="Mapa mental">{points.map((node,i)=><div className={'mindmap-node node-'+i} key={i}><span contentEditable suppressContentEditableWarning data-node-index={i} onMouseUp={rememberTextSelection} onKeyUp={rememberTextSelection} onBlur={e=>{if(!e.relatedTarget?.closest?.('.slide-editor-tools'))commitContentEditable(e.currentTarget,e.currentTarget.innerHTML)}} dangerouslySetInnerHTML={{__html: current?.bodyRuns?.[i] || node}}/></div>)}</div>; if(current?.type==='process') return <div className="process-board">{points.slice(0,6).map((node,i)=><div className="process-step" key={i}><b>{String(i+1).padStart(2,'0')}</b><span contentEditable suppressContentEditableWarning data-node-index={i} onMouseUp={rememberTextSelection} onKeyUp={rememberTextSelection} onBlur={e=>{if(!e.relatedTarget?.closest?.('.slide-editor-tools'))commitContentEditable(e.currentTarget,e.currentTarget.innerHTML)}} dangerouslySetInnerHTML={{__html: current?.bodyRuns?.[i] || node}}/></div>)}</div>; if(current?.type==='infographic') return <div className="infographic-board">{points.slice(0,5).map((node,i)=><div className={'info-block info-'+i} key={i}><b>{String(i+1).padStart(2,'0')}</b><span contentEditable suppressContentEditableWarning data-node-index={i} onMouseUp={rememberTextSelection} onKeyUp={rememberTextSelection} onBlur={e=>{if(!e.relatedTarget?.closest?.('.slide-editor-tools'))commitContentEditable(e.currentTarget,e.currentTarget.innerHTML)}} dangerouslySetInnerHTML={{__html: current?.bodyRuns?.[i] || node}}/></div>)}</div>; if(current?.type==='radial') return <div className="radial-board"><div className="radial-core">{current?.title || 'TEMA CENTRAL'}</div>{points.slice(0,6).map((node,i)=><div className={'radial-item radial-'+i} key={i}><b>{String(i+1).padStart(2,'0')}</b><span contentEditable suppressContentEditableWarning data-node-index={i} onMouseUp={rememberTextSelection} onKeyUp={rememberTextSelection} onBlur={e=>{if(!e.relatedTarget?.closest?.('.slide-editor-tools'))commitContentEditable(e.currentTarget,e.currentTarget.innerHTML)}} dangerouslySetInnerHTML={{__html: current?.bodyRuns?.[i] || node}}/></div>)}</div>; if(current?.type==='editorial') return <div className="editorial-board"><div className="editorial-number">{String(active+1).padStart(2,'0')}</div><div className="editorial-copy">{rich}</div></div>; if(current?.type==='poster') return <div className="poster-board"><div className="poster-accent-word">{(current?.label||'IDEIA').toUpperCase()}</div>{rich}</div>; return rich; })()}<div className="canvas-watermark">SLIDECORE</div><div className="canvas-footer"><span className="slide-counter">{String(active+1).padStart(2,'0')} / {String(slides.length).padStart(2,'0')}</span></div></div></div>
+          <div className={'slide-canvas theme-' + designTheme + ' layout-' + (current?.type || 'content') + ' skin-' + (active % 6) + ' art-' + (current?.visualStyle || ['editorial','swiss','cinematic','botanical','blueprint','brutalist','minimal'][active % 7]) + (current?.image ? ' has-image' : '')} style={{ '--slide-accent': '#' + activeDesign.accent }}><div className="canvas-decoration"/><div className="slide-orbit"/><div className="topic-watermark-icon"><ThemeIcon size={112} strokeWidth={0.8}/></div>{current?.image && <img className="slide-image" src={current.image} alt={'Ilustração: ' + current.title}/>} {current?.imageCredit && <a className="image-attribution" href={current.imageCredit.page} target="_blank" rel="noreferrer">{current.imageCredit.license} · créditos</a>}<div className="canvas-content"><div className="canvas-kicker">{active === 0 ? '' : 'SLIDECORE'} <span>•</span> {String(active+1).padStart(2,'0')}</div><div ref={titleBoxRef} role="textbox" aria-label="Título do slide" aria-multiline="false" tabIndex={0} contentEditable suppressContentEditableWarning className="canvas-title text-box title-text-box" onMouseUp={rememberTextSelection} onKeyUp={rememberTextSelection} onPointerDown={e=>startTextBoxMove(e,'titleOffset')} onKeyDown={e=>{if(e.key==='Enter')e.preventDefault();}} onBlur={e=>{const text=e.currentTarget.innerText.replace(/[\r\n]+/g,' ').trim();updateSlide('title',text);updateSlide('titleHtml',e.currentTarget.innerHTML);}} style={{transform:current?.titleOffset?`translate(${current.titleOffset.x}%,${current.titleOffset.y}%)`:undefined}} dangerouslySetInnerHTML={{__html:current?.titleHtml || (current?.title||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}}/><div className="canvas-line"/>{(() => { const points=(current?.body||'').split('\n').filter(Boolean).map(v=>v.replace(/^\d+\.\s*/,'').replace(/^[-•*]\s*/,'')); const rich=<div id="slide-rich-body" className="canvas-body rich-body" contentEditable suppressContentEditableWarning onMouseUp={rememberTextSelection} onKeyUp={rememberTextSelection} onPointerDown={e=>startTextBoxMove(e,'bodyOffset')} onBlur={e=>{if(!e.relatedTarget?.closest?.('.slide-editor-tools'))changeBodyHtml(e.currentTarget.innerHTML)}} style={{transform:current?.bodyOffset?`translate(${current.bodyOffset.x}%,${current.bodyOffset.y}%)`:undefined}} dangerouslySetInnerHTML={{__html: current?.bodyHtml || (current?.body || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br/>')}}/>; if(current?.type==='chart' && current?.chartData?.length) return <div className="data-chart-board">{current.chartData.map((item,i)=>{const max=Math.max(...current.chartData.map(row=>row.value));return <div className="data-chart-row" key={i}><span>{item.label}</span><div className="data-chart-track"><i style={{width:Math.max(4,item.value/max*100)+'%'}}/></div><b>{item.value}</b></div>})}</div>; if(current?.type==='mindmap') return <div className="mindmap-board" aria-label="Mapa mental">{points.map((node,i)=><div className={'mindmap-node node-'+i} key={i}><span contentEditable suppressContentEditableWarning data-node-index={i} onMouseUp={rememberTextSelection} onKeyUp={rememberTextSelection} onBlur={e=>{if(!e.relatedTarget?.closest?.('.slide-editor-tools'))commitContentEditable(e.currentTarget,e.currentTarget.innerHTML)}} dangerouslySetInnerHTML={{__html: current?.bodyRuns?.[i] || node}}/></div>)}</div>; if(current?.type==='process') return <div className="process-board">{points.slice(0,6).map((node,i)=><div className="process-step" key={i}><b>{String(i+1).padStart(2,'0')}</b><span contentEditable suppressContentEditableWarning data-node-index={i} onMouseUp={rememberTextSelection} onKeyUp={rememberTextSelection} onBlur={e=>{if(!e.relatedTarget?.closest?.('.slide-editor-tools'))commitContentEditable(e.currentTarget,e.currentTarget.innerHTML)}} dangerouslySetInnerHTML={{__html: current?.bodyRuns?.[i] || node}}/></div>)}</div>; if(current?.type==='agenda') return <div className="agenda-board">{points.slice(0,8).map((node,i)=><div className="agenda-entry" key={i}><b>{String(i+1).padStart(2,'0')}</b><span contentEditable suppressContentEditableWarning data-node-index={i} onMouseUp={rememberTextSelection} onKeyUp={rememberTextSelection} onBlur={e=>{if(!e.relatedTarget?.closest?.('.slide-editor-tools'))commitContentEditable(e.currentTarget,e.currentTarget.innerHTML)}} dangerouslySetInnerHTML={{__html: current?.bodyRuns?.[i] || node.replace(/^\d+\.\s*/, '')}}/></div>)}</div>; if(current?.type==='infographic') return <div className="infographic-board">{points.slice(0,5).map((node,i)=><div className={'info-block info-'+i} key={i}><b>{String(i+1).padStart(2,'0')}</b><span contentEditable suppressContentEditableWarning data-node-index={i} onMouseUp={rememberTextSelection} onKeyUp={rememberTextSelection} onBlur={e=>{if(!e.relatedTarget?.closest?.('.slide-editor-tools'))commitContentEditable(e.currentTarget,e.currentTarget.innerHTML)}} dangerouslySetInnerHTML={{__html: current?.bodyRuns?.[i] || node}}/></div>)}</div>; if(current?.type==='radial') return <div className="radial-board"><div className="radial-core">{current?.title || 'TEMA CENTRAL'}</div>{points.slice(0,6).map((node,i)=><div className={'radial-item radial-'+i} key={i}><b>{String(i+1).padStart(2,'0')}</b><span contentEditable suppressContentEditableWarning data-node-index={i} onMouseUp={rememberTextSelection} onKeyUp={rememberTextSelection} onBlur={e=>{if(!e.relatedTarget?.closest?.('.slide-editor-tools'))commitContentEditable(e.currentTarget,e.currentTarget.innerHTML)}} dangerouslySetInnerHTML={{__html: current?.bodyRuns?.[i] || node}}/></div>)}</div>; if(current?.type==='editorial') return <div className="editorial-board"><div className="editorial-number">{String(active+1).padStart(2,'0')}</div><div className="editorial-copy">{rich}</div></div>; if(current?.type==='poster') return <div className="poster-board"><div className="poster-accent-word">{(current?.label||'IDEIA').toUpperCase()}</div>{rich}</div>; return rich; })()}<div className="canvas-watermark">SLIDECORE</div><div className="canvas-footer"><span className="slide-counter">{String(active+1).padStart(2,'0')} / {String(slides.length).padStart(2,'0')}</span></div></div></div>
           <div className="canvas-nav"><button className="ghost-btn" disabled={active===0} onClick={()=>setActive(active-1)}>Anterior</button><span>{active+1} de {slides.length}</span><button className="ghost-btn" disabled={active===slides.length-1} onClick={()=>setActive(active+1)}>Próximo <ArrowRight size={14}/></button></div>
           <section className="slide-editor-tools" aria-label="Ferramentas de edição de texto">
             <div className="slide-tools-heading"><Type size={15}/> <b>Editar texto e elementos</b><small>Selecione um trecho do texto para aplicar a formatação.</small></div>
