@@ -90,8 +90,12 @@ function App() {
   useEffect(() => { localStorage.removeItem('slidecore-project-v1'); }, []);
 
   useEffect(() => {
-    const query = [topic.trim(), course].filter(Boolean).join(' ');
-    if (query.length < 5 || screen !== 'create') return;
+    const query = topic.trim();
+    if (query.length < 2 || screen !== 'create') {
+      setTopicImages([]);
+      setTopicImageQuery('');
+      return;
+    }
     const timer = setTimeout(async () => {
       setTopicImageLoading(true);
       setTopicImageQuery(query);
@@ -99,13 +103,16 @@ function App() {
       try {
         const response = await fetch('/api/research/images?q=' + encodeURIComponent(query));
         const data = await response.json();
-        if (response.ok) setTopicImages(data.results || []);
-        else setTopicImages([]);
-      } catch { setTopicImages([]); }
-      finally { setTopicImageLoading(false); }
-    }, 700);
+        if (!response.ok) throw new Error(data.error || 'Falha na busca de imagens.');
+        setTopicImages(data.results || []);
+      } catch {
+        setTopicImages([]);
+      } finally {
+        setTopicImageLoading(false);
+      }
+    }, 550);
     return () => clearTimeout(timer);
-  }, [topic, course, screen]);
+  }, [topic, screen]);
 
   useEffect(() => {
     const discardOnExit = () => {
@@ -686,6 +693,7 @@ function App() {
         <section className="topic-image-picker">
           <div className="topic-image-heading"><div><div className="field-label">03 <span>IMAGENS RELACIONADAS AO TEMA</span></div><p>Pesquisamos imagens na internet. Escolha as que deseja usar ou continue sem imagens.</p></div><span className="image-search-status">{topicImageLoading ? 'Buscando…' : topicImages.length ? topicImages.length + ' opções' : 'Aguardando tema'}</span></div>
           {topicImages.length > 0 && <div className="topic-image-grid">{topicImages.slice(0,8).map(item => <button type="button" key={item.page} className={'topic-image-card ' + (selectedTopicImages.includes(item.page) ? 'chosen' : '')} onClick={()=>toggleTopicImage(item.page)} aria-pressed={selectedTopicImages.includes(item.page)}><img src={item.thumb} alt={item.title} loading="lazy"/><span className="topic-image-check">{selectedTopicImages.includes(item.page) ? <Check size={15}/> : <Plus size={15}/>}</span><span className="topic-image-caption">{item.title}</span><small>{item.license} · {item.artist || 'Autor não identificado'}</small></button>)}</div>}
+          {topic.trim().length >= 2 && !topicImageLoading && topicImageQuery === topic.trim() && topicImages.length === 0 && <p className="selected-image-count">Nenhuma imagem livre encontrada para “{topicImageQuery}”. Tente outro termo ou pesquise depois no editor.</p>}
           {topicImages.length > 0 && <p className="selected-image-count">{selectedTopicImages.length ? selectedTopicImages.length + ' imagem(ns) selecionada(s)' : 'Nenhuma imagem selecionada. A apresentação será criada sem imagens.'}</p>}
         </section>
         <div className="field-label field-spaced">04 <span>COMO VAMOS TRABALHAR O CONTEÚDO?</span></div>
@@ -701,6 +709,10 @@ function App() {
 
     {screen === 'editor' && <main className="editor-shell">
       <div className="editor-top"><button className="brand compact" onClick={()=>setScreen('home')}><span className="brand-mark"><Layers3 size={18}/></span><span className="brand-word">slidecore<span className="brand-dot">.</span><small>BY BRUNO BELOTE</small></span></button><div className="editor-doc"><span className="save-indicator"/> {projectName} <small>Projeto temporário · não salvo automaticamente</small></div><div className="editor-actions"><input id="project-import" type="file" accept="application/json,.json" hidden onChange={importProjectBackup}/><button className="ghost-btn" onClick={()=>document.getElementById('project-import')?.click()}>Abrir backup</button><button className="ghost-btn" onClick={()=>exportProjectBackup(false)}>Backup</button><button className="ghost-btn" onClick={()=>setScreen('create')}>Configurações</button><button className="ghost-btn" onClick={exportPDF}><FileDown size={15}/> PDF</button><button className="primary-btn small-btn" onClick={exportPowerPoint}><Download size={15}/> PowerPoint</button></div></div>
+      <div className="mobile-export-bar" aria-label="Baixar apresentação">
+        <button type="button" onClick={exportPDF}><FileDown size={17}/> Baixar PDF</button>
+        <button type="button" onClick={exportPowerPoint}><Download size={17}/> Baixar PowerPoint</button>
+      </div>
       <div className="editor-layout">
         <aside className="slide-sidebar"><div className="sidebar-title">SLIDES <span>{slides.length}</span></div>{slides.map((s,i)=><button key={i} onClick={()=>setActive(i)} className={active===i?'slide-thumb active':'slide-thumb'}><span className="thumb-number">{String(i+1).padStart(2,'0')}</span><div className="thumb-preview"><b>{s.title}</b><i/><i/></div><small>{s.label}</small></button>)}<button className="add-slide" onClick={addSlide}><Plus size={15}/> Adicionar slide</button><button className="add-slide duplicate-slide" onClick={duplicateSlide}><Layers3 size={14}/> Duplicar atual</button></aside>
         <section className="canvas-area"><div className="canvas-toolbar"><span><span className="live-dot"/> EDITOR DE APRESENTAÇÃO</span><span>FORMATO 16:9 · {progress}% DA SEQUÊNCIA</span></div>
