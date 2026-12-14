@@ -18,15 +18,15 @@ const initialSlides = [
 function App() {
   const [screen, setScreen] = useState('home');
   const [mode, setMode] = useState('assistida');
-  const [topic, setTopic] = useState(() => { try { return JSON.parse(localStorage.getItem('slidecore-project-v1') || '{}').topic || ''; } catch { return ''; } });
-  const [course, setCourse] = useState(() => { try { return JSON.parse(localStorage.getItem('slidecore-project-v1') || '{}').course || 'Direito Penal'; } catch { return 'Direito Penal'; } });
-  const [slides, setSlides] = useState(() => { try { const saved = localStorage.getItem('slidecore-project-v1'); return saved ? JSON.parse(saved).slides || initialSlides : initialSlides; } catch { return initialSlides; } });
+  const [topic, setTopic] = useState('');
+  const [course, setCourse] = useState('Direito Penal');
+  const [slides, setSlides] = useState(initialSlides);
   const [active, setActive] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const [notice, setNotice] = useState('');
   const [content, setContent] = useState('');
-  const [projectName, setProjectName] = useState(() => { try { return JSON.parse(localStorage.getItem('slidecore-project-v1') || '{}').projectName || 'Minha apresentação'; } catch { return 'Minha apresentação'; } });
-  const [accent, setAccent] = useState(() => { try { return JSON.parse(localStorage.getItem('slidecore-project-v1') || '{}').accent || '42D9F5'; } catch { return '42D9F5'; } });
+  const [projectName, setProjectName] = useState('Minha apresentação');
+  const [accent, setAccent] = useState('42D9F5');
   const [savedAt, setSavedAt] = useState('');
   const [authOpen, setAuthOpen] = useState(false);
   const [authMode, setAuthMode] = useState('login');
@@ -39,6 +39,7 @@ function App() {
   const [cloudProjectId, setCloudProjectId] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
   const [isGeneratingImage, setIsGeneratingImage] = useState(false);
+  const [showBackupPrompt, setShowBackupPrompt] = useState(false);
   useEffect(() => {
     if (!authToken) { setAuthUser(null); return; }
     localStorage.setItem('slidecore-token', authToken);
@@ -48,34 +49,11 @@ function App() {
       .catch(() => { localStorage.removeItem('slidecore-token'); setAuthToken(''); setAuthUser(null); });
   }, [authToken]);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem('slidecore-project-v1', JSON.stringify({ slides, course, topic, projectName, accent, active, updatedAt: new Date().toISOString() }));
-      setSavedAt(new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
-    } catch (error) { console.warn('Não foi possível salvar o rascunho local.', error); }
-  }, [slides, course, topic, projectName, accent, active]);
+  useEffect(() => { localStorage.removeItem('slidecore-project-v1'); }, []);
 
   const current = slides[active] || slides[0];
   const progress = useMemo(() => Math.round(((active + 1) / Math.max(slides.length, 1)) * 100), [active, slides.length]);
   const suggestedTopics = subjects.find(item => item.name === course)?.topics || [];
-
-  function resumeProject() {
-    try {
-      const saved = JSON.parse(localStorage.getItem('slidecore-project-v1') || '{}');
-      if (saved.slides?.length) {
-        setSlides(saved.slides);
-        setCloudProjectId('');
-        setCourse(saved.course || 'Direito Penal');
-        setTopic(saved.topic || '');
-        setProjectName(saved.projectName || 'Minha apresentação');
-        setAccent(saved.accent || '42D9F5');
-        setActive(Math.min(saved.active || 0, saved.slides.length - 1));
-        setScreen('editor');
-        return;
-      }
-    } catch (error) { console.warn(error); }
-    setNotice('Ainda não há um projeto salvo neste dispositivo.');
-  }
 
   function startBuilder(selectedCourse = course) {
     setCloudProjectId('');
@@ -270,9 +248,10 @@ function App() {
     const data = { format: 'slidecore-project', version: 1, projectName, course, topic, accent, slides, exportedAt: new Date().toISOString() };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement('a'); a.href = url; a.download = 'slidecore-projeto.json'; a.click();
-    URL.revokeObjectURL(url);
-    setNotice('Cópia de segurança do projeto exportada.');
+    const a = document.createElement('a'); a.href = url; a.download = 'slidecore-backup-emergencia.json'; a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setShowBackupPrompt(false);
+    setNotice('Cópia de segurança exportada. Guarde o arquivo em local seguro.');
   }
   function importProjectBackup(event) {
     const file = event.target.files?.[0];
@@ -285,7 +264,7 @@ function App() {
         setSlides(data.slides); setCloudProjectId(''); setProjectName(data.projectName || 'Projeto importado');
         setCourse(data.course || 'Direito Penal'); setTopic(data.topic || '');
         setAccent(data.accent || '42D9F5'); setActive(0);
-        setNotice('Projeto importado e salvo neste dispositivo.');
+        setNotice('Projeto importado para esta sessão. Exporte um backup para mantê-lo.');
       } catch { setNotice('Não foi possível importar. Selecione um backup SlideCore válido.'); }
       event.target.value = '';
     };
@@ -343,6 +322,7 @@ function App() {
       pdf.text(String(index + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0'), pageW - 95, pageH - 28);
     });
     pdf.save('slidecore-apresentacao.pdf');
+    setShowBackupPrompt(true);
     setNotice('PDF exportado. Revise fontes e diagramação antes de apresentar.');
   }
   function chooseLayout(type) { updateSlide('type', type); }
@@ -431,6 +411,7 @@ function App() {
     });
     try {
       await pptx.writeFile({ fileName: 'slidecore-apresentacao.pptx' });
+      setShowBackupPrompt(true);
       setNotice('PowerPoint editável exportado com sucesso.');
     } catch (error) {
       console.error(error);
@@ -461,7 +442,7 @@ function App() {
             <h1>Ideias brilhantes<br/>merecem <span className="gradient-text">grandes slides.</span></h1>
             <p className="hero-lead">Transforme conteúdo acadêmico em apresentações claras, elegantes e prontas para impressionar. Você traz as ideias. O SlideCore dá forma a elas.</p>
             <div className="hero-actions">
-              <button className="primary-btn" onClick={() => startBuilder()}>Criar minha apresentação <ArrowRight size={18}/></button>{(() => { try { return JSON.parse(localStorage.getItem('slidecore-project-v1') || '{}').slides?.length > 0; } catch { return false; } })() && <button className="text-link" onClick={resumeProject}>Continuar projeto salvo <ChevronRight size={16}/></button>}
+              <button className="primary-btn" onClick={() => startBuilder()}>Criar minha apresentação <ArrowRight size={18}/></button>
               <a className="text-link" href="#como-funciona">Conhecer a plataforma <ChevronRight size={16}/></a>
             </div>
             <div className="hero-proof"><div className="proof-icon"><ShieldCheck size={17}/></div><span>Liberdade para criar. Controle sobre o conteúdo.</span></div>
@@ -528,7 +509,7 @@ function App() {
     </main>}
 
     {screen === 'editor' && <main className="editor-shell">
-      <div className="editor-top"><button className="brand compact" onClick={()=>setScreen('home')}><span className="brand-mark"><Layers3 size={18}/></span><span className="brand-word">slidecore<span className="brand-dot">.</span><small>BY BRUNO BELOTE</small></span></button><div className="editor-doc"><span className="save-indicator"/> {projectName} <small>{savedAt ? 'Salvo neste dispositivo às ' + savedAt : 'Salvando...'}</small></div><div className="editor-actions"><input id="project-import" type="file" accept="application/json,.json" hidden onChange={importProjectBackup}/><button className="ghost-btn" onClick={()=>document.getElementById('project-import')?.click()}>Abrir backup</button><button className="ghost-btn" onClick={exportProjectBackup}>Backup</button><button className="ghost-btn" onClick={()=>setScreen('create')}>Configurações</button><button className="ghost-btn" onClick={saveToCloud}>{authUser ? 'Salvar na nuvem' : 'Entrar para salvar'}</button><button className="ghost-btn" onClick={exportPDF}><FileDown size={15}/> PDF</button><button className="primary-btn small-btn" onClick={exportPowerPoint}><Download size={15}/> PowerPoint</button></div></div>
+      <div className="editor-top"><button className="brand compact" onClick={()=>setScreen('home')}><span className="brand-mark"><Layers3 size={18}/></span><span className="brand-word">slidecore<span className="brand-dot">.</span><small>BY BRUNO BELOTE</small></span></button><div className="editor-doc"><span className="save-indicator"/> {projectName} <small>Projeto temporário · não salvo automaticamente</small></div><div className="editor-actions"><input id="project-import" type="file" accept="application/json,.json" hidden onChange={importProjectBackup}/><button className="ghost-btn" onClick={()=>document.getElementById('project-import')?.click()}>Abrir backup</button><button className="ghost-btn" onClick={exportProjectBackup}>Backup</button><button className="ghost-btn" onClick={()=>setScreen('create')}>Configurações</button><button className="ghost-btn" onClick={saveToCloud}>{authUser ? 'Salvar na nuvem' : 'Entrar para salvar'}</button><button className="ghost-btn" onClick={exportPDF}><FileDown size={15}/> PDF</button><button className="primary-btn small-btn" onClick={exportPowerPoint}><Download size={15}/> PowerPoint</button></div></div>
       <div className="editor-layout">
         <aside className="slide-sidebar"><div className="sidebar-title">SLIDES <span>{slides.length}</span></div>{slides.map((s,i)=><button key={i} onClick={()=>setActive(i)} className={active===i?'slide-thumb active':'slide-thumb'}><span className="thumb-number">{String(i+1).padStart(2,'0')}</span><div className="thumb-preview"><b>{s.title}</b><i/><i/></div><small>{s.label}</small></button>)}<button className="add-slide" onClick={addSlide}><Plus size={15}/> Adicionar slide</button><button className="add-slide duplicate-slide" onClick={duplicateSlide}><Layers3 size={14}/> Duplicar atual</button></aside>
         <section className="canvas-area"><div className="canvas-toolbar"><span><span className="live-dot"/> EDITOR DE APRESENTAÇÃO</span><span>FORMATO 16:9 · {progress}% DA SEQUÊNCIA</span></div>
@@ -538,6 +519,17 @@ function App() {
         <aside className="properties-panel"><div className="sidebar-title">PROPRIEDADES</div><div className="property-group"><label>Nome do projeto</label><input value={projectName} onChange={e=>setProjectName(e.target.value)}/></div><div className="property-group"><label>Identificação do slide</label><input value={current?.label || ''} onChange={e=>updateSlide('label',e.target.value)}/></div><div className="property-group"><label>Composição visual</label><div className="layout-choice layout-choice-grid">{[['cover','Capa'],['content','Conteúdo'],['cards','Destaque'],['quote','Citação'],['timeline','Cronologia'],['comparison','Comparação']].map(([type,label])=><button key={type} aria-label={'Layout '+label} title={label} className={'layout-swatch ' + (current?.type===type?'selected':'')} onClick={()=>chooseLayout(type)}/>)}</div><small>Escolha a composição deste slide</small></div><div className="property-group image-tools"><label>Imagem do slide</label><input id="slide-image-input" type="file" accept="image/*" hidden onChange={uploadSlideImage}/><button className="ghost-btn" onClick={()=>document.getElementById('slide-image-input')?.click()}><FileDown size={13}/> Enviar imagem</button><button className="ghost-btn" disabled={isGeneratingImage} onClick={generateSlideImage}><Sparkles size={13}/> {isGeneratingImage ? 'Gerando...' : 'Gerar com IA'}</button>{current?.image && <button className="remove-image-btn" onClick={removeSlideImage}>Remover imagem</button>}<small>Imagem comprimida para manter o projeto leve. A geração por IA consome créditos da API.</small></div><div className="property-group"><label>Cor de destaque</label><div className="accent-options">{['42D9F5','6D8CFF','C084FC','F59E0B','4ADE80'].map(c=><button key={c} aria-label={'Cor '+c} title={'#'+c} style={{background:'#'+c}} className={accent===c?'accent-selected':''} onClick={()=>setAccent(c)}/>)}</div></div><div className="property-group"><label>Ordem do slide</label><div className="order-control"><button disabled={active===0} onClick={()=>{const n=[...slides];[n[active-1],n[active]]=[n[active],n[active-1]];setSlides(n);setActive(active-1)}}>↑</button><span>{active+1}</span><button disabled={active===slides.length-1} onClick={()=>{const n=[...slides];[n[active+1],n[active]]=[n[active],n[active+1]];setSlides(n);setActive(active+1)}}>↓</button></div></div><button className="delete-slide" onClick={removeSlide}><X size={14}/> Excluir slide</button></aside>
       </div>
     </main>}
+    {showBackupPrompt && <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowBackupPrompt(false);}}>
+      <section className="account-modal backup-modal" role="dialog" aria-modal="true" aria-labelledby="backup-title">
+        <button className="modal-close" onClick={()=>setShowBackupPrompt(false)} aria-label="Fechar"><X size={18}/></button>
+        <span className="eyebrow">SEU PROJETO É TEMPORÁRIO</span>
+        <h2 id="backup-title">Guarde uma cópia de emergência.</h2>
+        <p className="account-welcome">O download dos slides foi concluído. Para economizar armazenamento, este projeto não será mantido automaticamente quando você encerrar a sessão ou fechar o site. Baixe um backup editável do projeto para poder importá-lo novamente depois.</p>
+        <button className="primary-btn full-btn" onClick={exportProjectBackup}><Download size={16}/> Baixar cópia de segurança (.json)</button>
+        <button className="account-switch" onClick={()=>setShowBackupPrompt(false)}>Continuar sem backup</button>
+        <p className="account-footnote">O arquivo de backup preserva textos, layouts, cores e imagens da apresentação.</p>
+      </section>
+    </div>}
     {authOpen && <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setAuthOpen(false);}}>
       <section className="account-modal" role="dialog" aria-modal="true" aria-labelledby="account-title">
         <button className="modal-close" onClick={()=>setAuthOpen(false)} aria-label="Fechar"><X size={18}/></button>
