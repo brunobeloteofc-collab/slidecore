@@ -115,3 +115,5 @@
 
 .cloud-project-copy{border:1px solid rgba(104,196,224,.2);border-radius:9px;background:rgba(28,73,101,.25);color:#78d9ed;display:grid;place-items:center}
 .cloud-project-copy:hover{background:rgba(28,105,135,.35)}
+
+.backup-modal .account-welcome{color:#b7cbe1;font-size:14px;line-height:1.75;margin:12px 0 22px}.backup-modal .account-switch{display:block;width:100%;margin:14px 0 0;text-align:center}.backup-modal .account-footnote{margin-top:18px}
