@@ -40,6 +40,7 @@ function App() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [isGeneratingImage, setIsGeneratingImage] = useState(false);
   const [showBackupPrompt, setShowBackupPrompt] = useState(false);
+  const [acknowledgedDataLoss, setAcknowledgedDataLoss] = useState(false);
   useEffect(() => {
     if (!authToken) { setAuthUser(null); return; }
     localStorage.setItem('slidecore-token', authToken);
@@ -322,6 +323,7 @@ function App() {
       pdf.text(String(index + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0'), pageW - 95, pageH - 28);
     });
     pdf.save('slidecore-apresentacao.pdf');
+    setAcknowledgedDataLoss(false);
     setShowBackupPrompt(true);
     setNotice('PDF exportado. Revise fontes e diagramação antes de apresentar.');
   }
@@ -519,15 +521,18 @@ function App() {
         <aside className="properties-panel"><div className="sidebar-title">PROPRIEDADES</div><div className="property-group"><label>Nome do projeto</label><input value={projectName} onChange={e=>setProjectName(e.target.value)}/></div><div className="property-group"><label>Identificação do slide</label><input value={current?.label || ''} onChange={e=>updateSlide('label',e.target.value)}/></div><div className="property-group"><label>Composição visual</label><div className="layout-choice layout-choice-grid">{[['cover','Capa'],['content','Conteúdo'],['cards','Destaque'],['quote','Citação'],['timeline','Cronologia'],['comparison','Comparação']].map(([type,label])=><button key={type} aria-label={'Layout '+label} title={label} className={'layout-swatch ' + (current?.type===type?'selected':'')} onClick={()=>chooseLayout(type)}/>)}</div><small>Escolha a composição deste slide</small></div><div className="property-group image-tools"><label>Imagem do slide</label><input id="slide-image-input" type="file" accept="image/*" hidden onChange={uploadSlideImage}/><button className="ghost-btn" onClick={()=>document.getElementById('slide-image-input')?.click()}><FileDown size={13}/> Enviar imagem</button><button className="ghost-btn" disabled={isGeneratingImage} onClick={generateSlideImage}><Sparkles size={13}/> {isGeneratingImage ? 'Gerando...' : 'Gerar com IA'}</button>{current?.image && <button className="remove-image-btn" onClick={removeSlideImage}>Remover imagem</button>}<small>Imagem comprimida para manter o projeto leve. A geração por IA consome créditos da API.</small></div><div className="property-group"><label>Cor de destaque</label><div className="accent-options">{['42D9F5','6D8CFF','C084FC','F59E0B','4ADE80'].map(c=><button key={c} aria-label={'Cor '+c} title={'#'+c} style={{background:'#'+c}} className={accent===c?'accent-selected':''} onClick={()=>setAccent(c)}/>)}</div></div><div className="property-group"><label>Ordem do slide</label><div className="order-control"><button disabled={active===0} onClick={()=>{const n=[...slides];[n[active-1],n[active]]=[n[active],n[active-1]];setSlides(n);setActive(active-1)}}>↑</button><span>{active+1}</span><button disabled={active===slides.length-1} onClick={()=>{const n=[...slides];[n[active+1],n[active]]=[n[active],n[active+1]];setSlides(n);setActive(active+1)}}>↓</button></div></div><button className="delete-slide" onClick={removeSlide}><X size={14}/> Excluir slide</button></aside>
       </div>
     </main>}
-    {showBackupPrompt && <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowBackupPrompt(false);}}>
+    {showBackupPrompt && <div className="modal-backdrop">
       <section className="account-modal backup-modal" role="dialog" aria-modal="true" aria-labelledby="backup-title">
-        <button className="modal-close" onClick={()=>setShowBackupPrompt(false)} aria-label="Fechar"><X size={18}/></button>
-        <span className="eyebrow">SEU PROJETO É TEMPORÁRIO</span>
-        <h2 id="backup-title">Guarde uma cópia de emergência.</h2>
-        <p className="account-welcome">O download dos slides foi concluído. Para economizar armazenamento, este projeto não será mantido automaticamente quando você encerrar a sessão ou fechar o site. Baixe um backup editável do projeto para poder importá-lo novamente depois.</p>
-        <button className="primary-btn full-btn" onClick={exportProjectBackup}><Download size={16}/> Baixar cópia de segurança (.json)</button>
-        <button className="account-switch" onClick={()=>setShowBackupPrompt(false)}>Continuar sem backup</button>
-        <p className="account-footnote">O arquivo de backup preserva textos, layouts, cores e imagens da apresentação.</p>
+        <span className="eyebrow">CONFIRMAÇÃO OBRIGATÓRIA</span>
+        <h2 id="backup-title">Seu projeto será apagado.</h2>
+        <p className="account-welcome">O download dos slides foi concluído. Esta apresentação existe apenas durante a sessão e não será salva automaticamente. Ao encerrar a sessão ou fechar o site, os slides e as alterações não salvas serão perdidos. Para reutilizar ou editar o projeto depois, baixe agora uma cópia de segurança (.json).</p>
+        <label className="backup-acknowledgement">
+          <input type="checkbox" checked={acknowledgedDataLoss} onChange={e=>setAcknowledgedDataLoss(e.target.checked)} />
+          <span>Confirmo que li e estou ciente de que meus slides e alterações não salvas serão apagados quando eu encerrar a sessão ou fechar o site.</span>
+        </label>
+        <button className="primary-btn full-btn" disabled={!acknowledgedDataLoss} onClick={exportProjectBackup}><Download size={16}/> Confirmar ciência e baixar backup</button>
+        <button className="account-switch" disabled={!acknowledgedDataLoss} onClick={()=>setShowBackupPrompt(false)}>Confirmar ciência e continuar sem backup</button>
+        <p className="account-footnote">O backup preserva textos, layouts, cores e imagens. Guarde o arquivo em local seguro.</p>
       </section>
     </div>}
     {authOpen && <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setAuthOpen(false);}}>
