@@ -878,7 +878,49 @@ function App() {
         italic: type === 'quote', color: deckText,
         breakLine: false, valign: 'top', margin: 0.02, fit: 'shrink', paraSpaceAfterPt: 10
       };
-      if (type === 'mindmap') {
+      const pdfNodes=(slide.body||'').split('\\n').filter(Boolean).slice(0,6);
+      if(type==='process'||type==='agenda'){
+        const gap=14,count=Math.max(1,pdfNodes.length),w=(pageW-104-gap*(count-1))/count;
+        pdfNodes.forEach((node,i)=>{
+          const x=52+i*(w+gap),y=230+(i%2)*12;
+          pdf.setFillColor(i%2?16:23,i%2?36:57,i%2?59:87);pdf.setDrawColor(...accentRgb);pdf.setLineWidth(1.2);pdf.rect(x,y,w,175,'FD');
+          pdf.setTextColor(...accentRgb);pdf.setFont('helvetica','bold');pdf.setFontSize(25);pdf.text(String(i+1).padStart(2,'0'),x+13,y+32);
+          pdf.setTextColor(...pdfText);pdf.setFontSize(13);pdf.text(pdf.splitTextToSize(node,w-26),x+13,y+75);
+          if(i<count-1){pdf.setFontSize(16);pdf.text('→',x+w-3,y+95);}
+        });
+      } else if(type==='infographic'||type==='cards'){
+        const cols=pdfNodes.length===4?2:3,rows=Math.ceil(pdfNodes.length/cols),gap=12,w=(pageW-104-gap*(cols-1))/cols,h=(175-gap*(rows-1))/rows;
+        pdfNodes.forEach((node,i)=>{
+          const col=i%cols,row=Math.floor(i/cols),x=52+col*(w+gap),y=225+row*(h+gap);
+          pdf.setFillColor(i===0?23:16,i===0?57:36,i===0?87:59);pdf.setDrawColor(...accentRgb);pdf.setLineWidth(i===0?2:1);pdf.rect(x,y,w,h,'FD');
+          pdf.setTextColor(...accentRgb);pdf.setFont('helvetica','bold');pdf.setFontSize(20);pdf.text(String(i+1).padStart(2,'0'),x+12,y+27);
+          pdf.setTextColor(...pdfText);pdf.setFontSize(12);pdf.text(pdf.splitTextToSize(node,w-24),x+12,y+52);
+        });
+      } else if(type==='radial'||type==='mindmap'){
+        const cx=pageW/2,cy=330;
+        pdf.setFillColor(23,57,87);pdf.setDrawColor(...accentRgb);pdf.setLineWidth(2);pdf.circle(cx,cy,42,'FD');
+        pdf.setTextColor(...pdfText);pdf.setFontSize(9);pdf.text(pdf.splitTextToSize((slide.title||'TEMA').slice(0,32),65),cx,cy,{align:'center'});
+        pdfNodes.forEach((node,i)=>{
+          const angle=2*Math.PI*i/Math.max(pdfNodes.length,1)-Math.PI/2,x=cx+Math.cos(angle)*220,y=cy+Math.sin(angle)*100;
+          pdf.setDrawColor(...accentRgb);pdf.setLineWidth(1);pdf.line(cx,cy,x,y);
+          pdf.setFillColor(16,36,59);pdf.roundedRect(x-62,y-25,124,50,5,5,'FD');
+          pdf.setTextColor(...pdfText);pdf.setFontSize(9);pdf.text(pdf.splitTextToSize(node,108),x,y-2,{align:'center'});
+        });
+      } else if(type==='poster'||type==='editorial'){
+        pdfNodes.forEach((node,i)=>{
+          const y=235+i*34;pdf.setTextColor(...accentRgb);pdf.setFont('helvetica','bold');pdf.setFontSize(19);pdf.text(String(i+1).padStart(2,'0'),55,y);
+          pdf.setTextColor(...pdfText);pdf.setFontSize(15-i);pdf.text(pdf.splitTextToSize(node,pageW-150),110,y);
+          if(i<pdfNodes.length-1){pdf.setDrawColor(...accentRgb);pdf.setLineWidth(.5);pdf.line(110,y+10,pageW-55,y+10);}
+        });
+      } else if(type==='chart'&&slide.chartData?.length>=2){
+        const max=Math.max(...slide.chartData.map(d=>d.value),1);
+        slide.chartData.slice(0,6).forEach((d,i)=>{
+          const y=230+i*34,w=Math.max(3,Math.min(330,Number(d.value)/max*330));
+          pdf.setTextColor(...pdfText);pdf.setFontSize(10);pdf.text(pdf.splitTextToSize(String(d.label),160),52,y+10);
+          pdf.setFillColor(23,57,87);pdf.rect(220,y,350,12,'F');pdf.setFillColor(...accentRgb);pdf.rect(220,y,w,12,'F');
+          pdf.setTextColor(...pdfText);pdf.text(String(d.value),590,y+10);
+        });
+      } else if (type === 'mindmap') {
         const nodes = (slide.body || '').split('\n').filter(Boolean).slice(0,6);
         const gapX = 0.22, gapY = 0.2, boxW = 3.55, boxH = 1.05;
         nodes.forEach((node, i) => {
