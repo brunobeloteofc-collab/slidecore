@@ -74,36 +74,52 @@ function App() {
   }
   async function generate() {
     const title = topic.trim() || 'Fundamentos do Direito';
-    if (mode === 'meu-conteudo' && !content.trim()) {
-      setNotice('Cole seu conteúdo antes de solicitar a organização.');
-      return;
-    }
-    setIsGenerating(true);
-    setProjectName(title);
+    if (mode === 'meu-conteudo' && !content.trim()) { setNotice('Cole seu conteúdo antes de solicitar a organização.'); return; }
+    setIsGenerating(true); setProjectName(title);
     try {
-      const response = await fetch('/api/ai/structure', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ course, topic: title, mode, content, slideCount: 7 })
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Assistência por IA indisponível.');
-      setSlides(data.presentation.slides);
-      setProjectName(data.presentation.title || title);
-      setNotice('Estrutura criada com assistência de IA. Revise o conteúdo antes de apresentar.');
+      let nextSlides;
+      if (mode === 'assistida') {
+        const response = await fetch('/api/research/search', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ course, topic: title })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Não foi possível pesquisar agora.');
+        const found = data.results || [];
+        nextSlides = [{ label: 'Capa', title: title.toUpperCase(), body: course + ' / PESQUISA ACADÊMICA', type: 'cover' }];
+        if (found.length) {
+          nextSlides.push({ label: 'Panorama', title: 'Panorama inicial da pesquisa',
+            body: found.slice(0, 3).map((item, i) => (i + 1) + '. ' + item.title + '\n' + (item.snippet || 'Consulte a fonte original.')).join('\n\n'), type: 'content' });
+          found.slice(0, 5).forEach((item, i) => nextSlides.push({
+            label: 'Pesquisa ' + (i + 1), title: item.title.slice(0, 180),
+            body: [item.year ? 'Ano: ' + item.year : '', 'Base: ' + item.source, item.snippet || 'Consulte a publicação original.', 'Fonte: ' + item.url].filter(Boolean).join('\n\n'),
+            type: i % 2 ? 'cards' : 'content'
+          }));
+        } else {
+          nextSlides.push({ label: 'Pesquisa', title: 'Nenhum resultado automático', body: data.notice + '\n\nUtilize os links de busca sugeridos no painel de pesquisa e acrescente suas descobertas.', type: 'content' });
+        }
+        if (data.suggestedSearches?.length) nextSlides.push({ label: 'Buscas sugeridas', title: 'Fontes para aprofundamento',
+          body: data.suggestedSearches.map((item, i) => (i + 1) + '. ' + item.title + '\n' + item.url).join('\n\n'), type: 'content' });
+        nextSlides.push({ label: 'Conclusão', title: 'Análise crítica e conclusão',
+          body: 'Após consultar as fontes originais, sintetize os pontos de convergência, divergência e as conclusões que respondem ao problema da apresentação. Verifique atualidade, autoria e confiabilidade de cada referência.', type: 'quote' });
+        setNotice(data.notice + ' A pesquisa não redige nem valida conclusões automaticamente.');
+      } else {
+        const paragraphs = content.split(/\n{2,}/).map(part => part.trim()).filter(Boolean);
+        nextSlides = [{ label: 'Capa', title: title.toUpperCase(), body: course + ' / APRESENTAÇÃO ACADÊMICA', type: 'cover' },
+          ...paragraphs.slice(0, 9).map((part, i) => ({ label: 'Tópico ' + (i + 1),
+            title: (part.split(/[.!?:\n]/)[0] || 'Desenvolvimento').slice(0, 100),
+            body: part.slice(0, 1800), type: i % 2 ? 'cards' : 'content' })),
+          { label: 'Conclusão', title: 'Síntese e reflexão', body: 'Retome a questão central, destaque os aprendizados e apresente uma conclusão fundamentada.', type: 'content' }];
+        setNotice('Seu conteúdo foi distribuído em uma estrutura editável. Nenhuma IA foi utilizada.');
+      }
+      setSlides(nextSlides); setProjectName(title);
     } catch (error) {
-      setSlides([
-        { label: 'Capa', title: title.toUpperCase(), body: course + '  /  APRESENTAÇÃO ACADÊMICA', type: 'cover' },
-        { label: 'Introdução', title: 'Contextualização', body: content.trim() || 'Apresente aqui o contexto, a relevância e os conceitos essenciais do tema. Desenvolva e revise este conteúdo.', type: 'content' },
-        { label: 'Desenvolvimento', title: 'Pontos fundamentais', body: 'Organize os principais conceitos, fundamentos legais e posições doutrinárias em uma sequência lógica e objetiva. Verifique as referências em fontes confiáveis.', type: 'cards' },
-        { label: 'Conclusão', title: 'Síntese e reflexão', body: 'Retome a questão central, destaque os aprendizados e apresente uma conclusão fundamentada.', type: 'content' },
-      ]);
-      setNotice(error.message + ' Foi criada uma estrutura inicial editável, sem geração por IA.');
-    } finally {
-      setActive(0);
-      setScreen('editor');
-      setIsGenerating(false);
-    }
+      setSlides([{ label: 'Capa', title: title.toUpperCase(), body: course + ' / APRESENTAÇÃO ACADÊMICA', type: 'cover' },
+        { label: 'Introdução', title: 'Contextualização', body: content.trim() || 'Apresente aqui o contexto, a relevância e os conceitos essenciais do tema.', type: 'content' },
+        { label: 'Desenvolvimento', title: 'Pontos fundamentais', body: 'Desenvolva os principais conceitos e acrescente referências verificadas.', type: 'cards' },
+        { label: 'Conclusão', title: 'Síntese e reflexão', body: 'Retome a questão central e apresente uma conclusão fundamentada.', type: 'content' }]);
+      setNotice(error.message + ' Foi criada uma estrutura inicial editável.');
+    } finally { setActive(0); setScreen('editor'); setIsGenerating(false); }
   }
   function updateSlide(key, value) {
     setSlides(items => items.map((s, i) => i === active ? { ...s, [key]: value } : s));
@@ -176,21 +192,6 @@ function App() {
       image.src = String(reader.result || '');
     };
     reader.readAsDataURL(file);
-  }
-  async function generateSlideImage() {
-    setIsGeneratingImage(true);
-    try {
-      const prompt = [course, topic, current?.title, current?.body].filter(Boolean).join('. ').slice(0, 580);
-      const response = await fetch('/api/ai/image', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt })
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Não foi possível gerar a imagem.');
-      updateSlide('image', data.image);
-      setNotice('Ilustração criada e adicionada ao slide.');
-    } catch (error) { setNotice(error.message || 'Falha na geração da imagem.'); }
-    finally { setIsGeneratingImage(false); }
   }
   function removeSlideImage() { updateSlide('image', ''); }
 
@@ -434,7 +435,7 @@ function App() {
         <section className="section" id="como-funciona">
           <div className="section-heading"><span className="eyebrow">DO CONTEÚDO AO PALCO</span><h2>Menos tempo formatando.<br/><span className="gradient-text">Mais tempo aprendendo.</span></h2><p>Uma experiência de criação pensada para a rotina universitária.</p></div>
           <div className="feature-grid">
-            <article className="feature-card"><div className="feature-icon purple"><WandSparkles/></div><span className="feature-number">01 / INTELIGÊNCIA</span><h3>Crie do seu jeito</h3><p>Use seu próprio material ou conte com assistência para organizar ideias, resumir e desenvolver a apresentação.</p></article>
+            <article className="feature-card"><div className="feature-icon purple"><WandSparkles/></div><span className="feature-number">01 / PESQUISA</span><h3>Crie do seu jeito</h3><p>Pesquise em bases acadêmicas abertas e encontre referências para desenvolver sua apresentação.</p></article>
             <article className="feature-card"><div className="feature-icon cyan"><LayoutTemplate/></div><span className="feature-number">02 / DESIGN</span><h3>Visual com intenção</h3><p>Layouts que se adaptam ao conteúdo, mantendo unidade visual e hierarquia para facilitar a compreensão.</p></article>
             <article className="feature-card"><div className="feature-icon blue"><Presentation/></div><span className="feature-number">03 / AUTONOMIA</span><h3>Você no controle</h3><p>Edite textos, reorganize slides e ajuste a composição antes de levar sua apresentação para a sala.</p></article>
           </div>
@@ -460,12 +461,12 @@ function App() {
         <input className="topic-input" value={topic} onChange={e=>setTopic(e.target.value)} placeholder="Ex.: Dolo eventual e culpa consciente"/>{suggestedTopics.length > 0 && <div className="suggested-topics"><span>SUGESTÕES DE TEMA</span><div>{suggestedTopics.map(item=><button type="button" key={item} onClick={()=>setTopic(item)}>{item}</button>)}</div></div>}
         <div className="field-label field-spaced">03 <span>COMO VAMOS TRABALHAR O CONTEÚDO?</span></div>
         <div className="mode-options">
-          <button className={mode==='assistida'?'mode-card selected':'mode-card'} onClick={()=>setMode('assistida')}><span className="mode-icon"><Sparkles/></span><b>Criação assistida</b><small>Comece com o tema e receba uma estrutura editável para desenvolver.</small><span className="radio-dot"/></button>
-          <button className={mode==='meu-conteudo'?'mode-card selected':'mode-card'} onClick={()=>setMode('meu-conteudo')}><span className="mode-icon"><BookOpen/></span><b>Meu conteúdo</b><small>Insira seu material para organizar em uma sequência de slides.</small><span className="radio-dot"/></button>
+          <button className={mode==='assistida'?'mode-card selected':'mode-card'} onClick={()=>setMode('assistida')}><span className="mode-icon"><Sparkles/></span><b>Pesquisa na internet</b><small>Busque publicações acadêmicas e encontre caminhos para aprofundar o tema.</small><span className="radio-dot"/></button>
+          <button className={mode==='meu-conteudo'?'mode-card selected':'mode-card'} onClick={()=>setMode('meu-conteudo')}><span className="mode-icon"><BookOpen/></span><b>Meu conteúdo</b><small>Insira seu material para distribuir em uma sequência editável de slides.</small><span className="radio-dot"/></button>
         </div>
         {mode==='meu-conteudo' && <textarea className="content-input" value={content} onChange={e=>setContent(e.target.value)} placeholder="Cole aqui seu texto, anotações ou material de estudo..."/>}
-        <button className="primary-btn full-btn" onClick={generate} disabled={isGenerating}>{isGenerating ? 'Criando sua estrutura...' : 'Montar estrutura dos slides'} <ArrowRight size={18}/></button>
-        <p className="privacy-note"><ShieldCheck size={14}/> Você mantém o controle e poderá revisar cada informação.</p><p className="legal-note">Na criação assistida, fontes oficiais podem ser consultadas e incluídas em um slide de referências. Confira os links e a vigência das normas antes de apresentar.</p><p className="data-note">Ao usar recursos de IA, o tema e o conteúdo enviado são processados pela OpenAI para gerar slides ou imagens. Não envie dados pessoais, sigilosos ou protegidos.</p>
+        <button className="primary-btn full-btn" onClick={generate} disabled={isGenerating}>{isGenerating ? 'Criando sua estrutura...' : 'Pesquisar e montar estrutura'} <ArrowRight size={18}/></button>
+        <p className="privacy-note"><ShieldCheck size={14}/> Você mantém o controle e poderá revisar cada informação.</p><p className="legal-note">A pesquisa consulta bases públicas (OpenAlex, Crossref e Wikipédia) e sugere buscas em portais oficiais. Os resultados não substituem a leitura das fontes originais.</p>
       </div>
     </main>}
 
@@ -477,7 +478,7 @@ function App() {
           <div className={'slide-canvas layout-' + (current?.type || 'content') + (current?.image ? ' has-image' : '')} style={{ '--slide-accent': '#' + accent }}><div className="canvas-decoration"/>{current?.image && <img className="slide-image" src={current.image} alt="Ilustração deste slide"/>}<div className="canvas-content"><div className="canvas-kicker">{course.toUpperCase()} <span>•</span> {String(active+1).padStart(2,'0')}</div><textarea aria-label="Título do slide" className="canvas-title" value={current?.title || ''} onChange={e=>updateSlide('title',e.target.value)} rows={2}/><div className="canvas-line"/><textarea aria-label="Texto do slide" className="canvas-body" value={current?.body || ''} onChange={e=>updateSlide('body',e.target.value)} rows={4}/><div className="canvas-footer"><span>SLIDECORE · BY BRUNO BELOTE</span><span>{String(active+1).padStart(2,'0')} / {String(slides.length).padStart(2,'0')}</span></div></div></div>
           <div className="canvas-nav"><button className="ghost-btn" disabled={active===0} onClick={()=>setActive(active-1)}>Anterior</button><span>{active+1} de {slides.length}</span><button className="ghost-btn" disabled={active===slides.length-1} onClick={()=>setActive(active+1)}>Próximo <ArrowRight size={14}/></button></div>
         </section>
-        <aside className="properties-panel"><div className="sidebar-title">PROPRIEDADES</div><div className="property-group"><label>Nome do projeto</label><input value={projectName} onChange={e=>setProjectName(e.target.value)}/></div><div className="property-group"><label>Identificação do slide</label><input value={current?.label || ''} onChange={e=>updateSlide('label',e.target.value)}/></div><div className="property-group"><label>Composição visual</label><div className="layout-choice layout-choice-grid">{[['cover','Capa'],['content','Conteúdo'],['cards','Destaque'],['quote','Citação'],['timeline','Cronologia'],['comparison','Comparação']].map(([type,label])=><button key={type} aria-label={'Layout '+label} title={label} className={'layout-swatch ' + (current?.type===type?'selected':'')} onClick={()=>chooseLayout(type)}/>)}</div><small>Escolha a composição deste slide</small></div><div className="property-group image-tools"><label>Imagem do slide</label><input id="slide-image-input" type="file" accept="image/*" hidden onChange={uploadSlideImage}/><button className="ghost-btn" onClick={()=>document.getElementById('slide-image-input')?.click()}><FileDown size={13}/> Enviar imagem</button><button className="ghost-btn" disabled={isGeneratingImage} onClick={generateSlideImage}><Sparkles size={13}/> {isGeneratingImage ? 'Gerando...' : 'Gerar com IA'}</button>{current?.image && <button className="remove-image-btn" onClick={removeSlideImage}>Remover imagem</button>}<small>Imagem comprimida para manter o projeto leve. A geração por IA consome créditos da API.</small></div><div className="property-group"><label>Cor de destaque</label><div className="accent-options">{['42D9F5','6D8CFF','C084FC','F59E0B','4ADE80'].map(c=><button key={c} aria-label={'Cor '+c} title={'#'+c} style={{background:'#'+c}} className={accent===c?'accent-selected':''} onClick={()=>setAccent(c)}/>)}</div></div><div className="property-group"><label>Ordem do slide</label><div className="order-control"><button disabled={active===0} onClick={()=>{const n=[...slides];[n[active-1],n[active]]=[n[active],n[active-1]];setSlides(n);setActive(active-1)}}>↑</button><span>{active+1}</span><button disabled={active===slides.length-1} onClick={()=>{const n=[...slides];[n[active+1],n[active]]=[n[active],n[active+1]];setSlides(n);setActive(active+1)}}>↓</button></div></div><button className="delete-slide" onClick={removeSlide}><X size={14}/> Excluir slide</button></aside>
+        <aside className="properties-panel"><div className="sidebar-title">PROPRIEDADES</div><div className="property-group"><label>Nome do projeto</label><input value={projectName} onChange={e=>setProjectName(e.target.value)}/></div><div className="property-group"><label>Identificação do slide</label><input value={current?.label || ''} onChange={e=>updateSlide('label',e.target.value)}/></div><div className="property-group"><label>Composição visual</label><div className="layout-choice layout-choice-grid">{[['cover','Capa'],['content','Conteúdo'],['cards','Destaque'],['quote','Citação'],['timeline','Cronologia'],['comparison','Comparação']].map(([type,label])=><button key={type} aria-label={'Layout '+label} title={label} className={'layout-swatch ' + (current?.type===type?'selected':'')} onClick={()=>chooseLayout(type)}/>)}</div><small>Escolha a composição deste slide</small></div><div className="property-group image-tools"><label>Imagem do slide</label><input id="slide-image-input" type="file" accept="image/*" hidden onChange={uploadSlideImage}/><button className="ghost-btn" onClick={()=>document.getElementById('slide-image-input')?.click()}><FileDown size={13}/> Enviar imagem</button>{current?.image && <button className="remove-image-btn" onClick={removeSlideImage}>Remover imagem</button>}<small>Envie uma imagem própria. A geração automática de imagens está desativada nesta versão.</small></div><div className="property-group"><label>Cor de destaque</label><div className="accent-options">{['42D9F5','6D8CFF','C084FC','F59E0B','4ADE80'].map(c=><button key={c} aria-label={'Cor '+c} title={'#'+c} style={{background:'#'+c}} className={accent===c?'accent-selected':''} onClick={()=>setAccent(c)}/>)}</div></div><div className="property-group"><label>Ordem do slide</label><div className="order-control"><button disabled={active===0} onClick={()=>{const n=[...slides];[n[active-1],n[active]]=[n[active],n[active-1]];setSlides(n);setActive(active-1)}}>↑</button><span>{active+1}</span><button disabled={active===slides.length-1} onClick={()=>{const n=[...slides];[n[active+1],n[active]]=[n[active],n[active+1]];setSlides(n);setActive(active+1)}}>↓</button></div></div><button className="delete-slide" onClick={removeSlide}><X size={14}/> Excluir slide</button></aside>
       </div>
     </main>}
     {showBackupPrompt && <div className="modal-backdrop">
