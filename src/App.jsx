@@ -195,12 +195,12 @@ function App() {
           ['Energia', 'SÍNTESE DE ATP', 'Elétrons\nGradiente de H⁺\nATP sintase\nFosforilação oxidativa', 'comparison'],
           ['Aplicação', 'RELEVÂNCIA BIOMÉDICA', 'Metabolismo celular\nHipóxia\nDisfunção mitocondrial\nDoenças metabólicas', 'visual']
         ] : [
-          ['Conceito', 'CONCEITOS-CHAVE', title + '\\nDefinição\\nClassificação\\nCaracterísticas', 'visual'],
-          ['Contexto', 'CAMPOS DE APLICAÇÃO', 'Áreas\\nSistemas\\nContextos\\nInterfaces', 'split'],
-          ['Finalidade', 'FATORES E FINALIDADES', 'Causas\\nFunções\\nVariáveis\\nObjetivos', 'cards'],
-          ['Mecanismo', 'PROCESSOS E ETAPAS', 'Componentes\\nEtapas\\nMecanismos\\nRelações', 'timeline'],
-          ['Evidências', 'EVIDÊNCIAS CIENTÍFICAS', 'Estudos\\nResultados\\nIndicadores\\nLimitações', 'comparison'],
-          ['Aplicação', 'IMPACTOS E APLICAÇÕES', 'Prática profissional\\nTecnologia\\nSociedade\\nInovação', 'visual']
+          ['Conceito', 'CONCEITOS-CHAVE', title + '\nDefinição\nClassificação\nCaracterísticas', 'visual'],
+          ['Contexto', 'CAMPOS DE APLICAÇÃO', 'Áreas\nSistemas\nContextos\nInterfaces', 'split'],
+          ['Finalidade', 'FATORES E FINALIDADES', 'Causas\nFunções\nVariáveis\nObjetivos', 'cards'],
+          ['Mecanismo', 'PROCESSOS E ETAPAS', 'Componentes\nEtapas\nMecanismos\nRelações', 'timeline'],
+          ['Evidências', 'EVIDÊNCIAS CIENTÍFICAS', 'Estudos\nResultados\nIndicadores\nLimitações', 'comparison'],
+          ['Aplicação', 'IMPACTOS E APLICAÇÕES', 'Prática profissional\nTecnologia\nSociedade\nInovação', 'visual']
         ];
         const sourceItems = [...found.filter(item => item.kind === 'academic' && item.source !== 'PubMed / NCBI').slice(0, 4), ...found.filter(item => item.source === 'PubMed / NCBI').slice(0, 2), ...found.filter(item => item.kind === 'book').slice(0, 3)];
         nextSlides = [
