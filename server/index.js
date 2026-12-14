@@ -73,6 +73,16 @@ function issueToken(user) {
 function safeUser(user) {
   return { id: user.id, name: user.name, email: user.email };
 }
+async function consumeAiQuota(kind, limit) {
+  const day = new Date().toISOString().slice(0, 10);
+  const usage = await prisma.aiUsage.upsert({
+    where: { key_day: { key: 'global:' + kind, day } },
+    create: { key: 'global:' + kind, day, count: 1 },
+    update: { count: { increment: 1 } }
+  });
+  return usage.count <= limit;
+}
+
 function requireAuth(req, res, next) {
   const value = req.headers.authorization || '';
   const token = value.startsWith('Bearer ') ? value.slice(7) : '';
@@ -147,6 +157,8 @@ Cada slide deve ter título objetivo e corpo com no máximo 65 palavras. Varie o
     : ['gov.br', 'edu.br', 'scielo.br', 'scielo.org', 'nature.com', 'who.int', 'unesco.org', 'oecd.org'];
 
   try {
+    const withinQuota = await consumeAiQuota('text', Number(process.env.AI_DAILY_TEXT_LIMIT || 50));
+    if (!withinQuota) return res.status(429).json({ error: 'O limite diário de geração de texto foi atingido. Tente novamente amanhã.' });
     const response = await fetch('https://api.openai.com/v1/responses', {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + process.env.OPENAI_API_KEY, 'Content-Type': 'application/json' },
@@ -223,6 +235,8 @@ app.post('/api/ai/image', imageLimiter, async (req, res) => {
   if (!parsed.success) return res.status(400).json({ error: 'Descreva a imagem em até 600 caracteres.' });
   if (!process.env.OPENAI_API_KEY) return res.status(503).json({ error: 'A geração de imagens ainda não foi configurada neste ambiente.' });
   try {
+    const withinQuota = await consumeAiQuota('image', Number(process.env.AI_DAILY_IMAGE_LIMIT || 10));
+    if (!withinQuota) return res.status(429).json({ error: 'O limite diário de geração de imagens foi atingido. Tente novamente amanhã.' });
     const response = await fetch('https://api.openai.com/v1/images/generations', {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + process.env.OPENAI_API_KEY, 'Content-Type': 'application/json' },
