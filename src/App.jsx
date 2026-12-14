@@ -7,7 +7,9 @@ const subjects = [
   { name: 'Direito Penal', detail: 'Teoria do crime, dolo, culpa e muito mais', icon: Gavel, color: 'violet', topics: ['Teoria do Crime','Dolo e Culpa','Concurso de Pessoas','Iter Criminis','Erro de Tipo e de Proibição'] },
   { name: 'Direito Constitucional', detail: 'Constituição, direitos e garantias', icon: Landmark, color: 'blue', topics: ['Direitos Fundamentais','Controle de Constitucionalidade','Organização do Estado','Poder Constituinte'] },
   { name: 'Processo Penal', detail: 'Investigação, ação penal e provas', icon: Scale, color: 'cyan', topics: ['Inquérito Policial','Ação Penal','Prisões Cautelares','Teoria Geral das Provas'] },
-  { name: 'Direito Civil', detail: 'Pessoas, bens, obrigações e contratos', icon: BookOpen, color: 'pink', topics: ['Bens','Negócios Jurídicos','Obrigações','Responsabilidade Civil','Direitos Reais'] },\n  { name: 'Direito Administrativo', detail: 'Administração pública e seus poderes', icon: ShieldCheck, color: 'blue', topics: ['Atos Administrativos','Poder de Polícia','Licitações e Contratos','Responsabilidade do Estado'] },\n  { name: 'Teoria Geral do Direito', detail: 'Conceitos e fundamentos jurídicos', icon: Scale, color: 'cyan', topics: ['Fontes do Direito','Norma Jurídica','Hermenêutica','Relação Jurídica'] },
+  { name: 'Direito Civil', detail: 'Pessoas, bens, obrigações e contratos', icon: BookOpen, color: 'pink', topics: ['Bens','Negócios Jurídicos','Obrigações','Responsabilidade Civil','Direitos Reais'] },
+  { name: 'Direito Administrativo', detail: 'Administração pública e seus poderes', icon: ShieldCheck, color: 'blue', topics: ['Atos Administrativos','Poder de Polícia','Licitações e Contratos','Responsabilidade do Estado'] },
+  { name: 'Teoria Geral do Direito', detail: 'Conceitos e fundamentos jurídicos', icon: Scale, color: 'cyan', topics: ['Fontes do Direito','Norma Jurídica','Hermenêutica','Relação Jurídica'] },
 ];
 const initialSlides = [
   { label: 'Capa', title: 'TEORIA DO CRIME', body: 'Uma análise dos elementos estruturais do conceito analítico de crime.', type: 'cover' },
@@ -36,7 +38,8 @@ function App() {
   }, [slides, course, topic, projectName, accent]);
 
   const current = slides[active] || slides[0];
-  const progress = useMemo(() => Math.round(((active + 1) / Math.max(slides.length, 1)) * 100), [active, slides.length]);\n  const suggestedTopics = subjects.find(item => item.name === course)?.topics || [];
+  const progress = useMemo(() => Math.round(((active + 1) / Math.max(slides.length, 1)) * 100), [active, slides.length]);
+  const suggestedTopics = subjects.find(item => item.name === course)?.topics || [];
 
   function resumeProject() {
     try {
