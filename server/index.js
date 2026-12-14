@@ -56,7 +56,8 @@ const slideSchema = z.object({
   label: z.string().max(80).default('Slide'),
   title: z.string().max(300).default(''),
   body: z.string().max(12000).default(''),
-  type: z.enum(['cover', 'content', 'cards', 'quote', 'timeline', 'comparison']).default('content'),\n  image: z.string().max(1600000).optional().default('')
+  type: z.enum(['cover', 'content', 'cards', 'quote', 'timeline', 'comparison']).default('content'),
+  image: z.string().max(1600000).optional().default('')
 });
 const projectSchema = z.object({
   title: z.string().trim().min(1).max(140),
