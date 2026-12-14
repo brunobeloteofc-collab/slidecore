@@ -237,20 +237,19 @@ function App() {
         }
         const prepared=sections.filter(item=>item.heading&&item.points.length);
         const sourceQuery=[title,...prepared.map(item=>item.heading+' '+item.points.slice(0,3).join(' '))].join(' ').slice(0,190);
+        let research=[];
+        try{const response=await fetch('/api/research/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({course,topic:sourceQuery})});if(response.ok){const data=await response.json();research=data.results||[];}}catch{}
         let aiCompositions=[];
         if(prepared.length && aiAvailable){
           try{
             const aiResponse=await fetch('/api/ai/compose',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
               course,topic:title,
               sections:prepared.map(item=>({heading:item.heading,points:item.points.slice(0,14)})),
-              research:[]
+              research:research.slice(0,10).map(item=>({title:item.title,source:item.source,year:item.year,snippet:item.snippet}))
             })});
             if(aiResponse.ok){const aiData=await aiResponse.json();aiCompositions=aiData.slides||[];}
           }catch{ /* A pesquisa e a estrutura local continuam disponíveis sem IA. */ }
         }
-
-        let research=[];
-        try{const response=await fetch('/api/research/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({course,topic:sourceQuery})});if(response.ok){const data=await response.json();research=data.results||[];}}catch{}
         const keywordize=value=>String(value||'').replace(/https?:\/\/\S+/g,'').replace(/\([^)]*\)/g,' ').replace(/\s+/g,' ').trim().split(/[;,.:!?]\s+|\s+—\s+/).map(x=>x.trim()).filter(x=>x.length>2).slice(0,7);
         const opening=prepared.length?prepared.map(item=>item.heading).slice(0,8):['INTRODUÇÃO','OBJETIVOS','METODOLOGIA','RESULTADOS','CONCLUSÃO'];
         nextSlides=[{label:'Capa',title:title.toUpperCase(),body:'',type:'cover'},{label:'Roteiro',title:'ESTRUTURA DA APRESENTAÇÃO',body:opening.join('\n'),type:'infographic'}];
