@@ -1,11 +1,11 @@
 # Termos de Uso do SlideCore
-**RASCUNHO. NÃO PUBLICAR SEM PREENCHER IDENTIFICAÇÃO E CONTATO DO OPERADOR E VALIDAR COM A OPERAÇÃO REAL.**
 
 Última revisão: 14 de dezembro de 2026.
 
 ## 1. Identificação e contato
-O SlideCore é uma plataforma de apoio à criação, organização, edição e exportação de apresentações acadêmicas, operada por **[NOME COMPLETO OU RAZÃO SOCIAL DO OPERADOR]**.
-Contato: **[E-MAIL PÚBLICO DE CONTATO]**.
+O SlideCore é uma plataforma de apoio à criação, organização, edição e exportação de apresentações acadêmicas, cuja operação é de responsabilidade de **Bruno Eduardo Ribeiro Belote**.
+Endereço para comunicações: **Rua Santo Inácio, nº 96, CEP 15603-438, Fernandópolis/SP**.
+Contato: **brunobeloteofc@gmail.com**.
 
 ## 2. Aceitação
 A criação de uma conta exige a confirmação expressa de leitura e aceitação destes Termos e da Política de Privacidade. A plataforma registra a data e a versão dos Termos aceitos. O uso sem conta continua disponível, sujeito a estes Termos.
@@ -42,7 +42,5 @@ O usuário pode excluir sua conta pela interface. Disposições sobre garantias 
 ## 11. Lei aplicável
 Aplicam-se as leis da República Federativa do Brasil, respeitadas as regras legais de competência e proteção do consumidor.
 
-## Pendências obrigatórias antes da publicação
-- Preencher nome/razão social e canal público de contato do operador.
-- Revisar juridicamente as cláusulas e confirmar o procedimento de exclusão de conta.
-- Confirmar condições de uso dos provedores externos e limites dos recursos de IA.
+## Revisão e manutenção
+Estes Termos devem ser mantidos alinhados às funcionalidades efetivamente disponibilizadas e às condições dos fornecedores externos. Recomenda-se revisão jurídica especializada antes de tratá-los como documento definitivo.
