@@ -18,19 +18,3 @@ services:
           property: connectionString
       - key: JWT_SECRET
         generateValue: true
-      - key: OPENAI_MODEL
-        value: gpt-6-luna
-      - key: OPENAI_IMAGE_MODEL
-        value: gpt-image-2
-      - key: AI_DAILY_TEXT_LIMIT
-        value: '50'
-      - key: AI_DAILY_IMAGE_LIMIT
-        value: '10'
-      - key: OPENAI_API_KEY
-        sync: false
-
-databases:
-  - name: slidecore-db
-    databaseName: slidecore
-    plan: free
-    region: ohio
