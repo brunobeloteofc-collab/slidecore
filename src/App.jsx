@@ -74,6 +74,10 @@ function App() {
   const [textColor, setTextColor] = useState('#EAF3FF');
   const [fontSize, setFontSize] = useState(15);
   const [designTheme, setDesignTheme] = useState('general');
+  const [topicImages, setTopicImages] = useState([]);
+  const [selectedTopicImages, setSelectedTopicImages] = useState([]);
+  const [topicImageLoading, setTopicImageLoading] = useState(false);
+  const [topicImageQuery, setTopicImageQuery] = useState('');
   useEffect(() => {
     if (!authToken) { setAuthUser(null); return; }
     localStorage.setItem('slidecore-token', authToken);
@@ -84,6 +88,24 @@ function App() {
   }, [authToken]);
 
   useEffect(() => { localStorage.removeItem('slidecore-project-v1'); }, []);
+
+  useEffect(() => {
+    const query = [topic.trim(), course].filter(Boolean).join(' ');
+    if (query.length < 5 || screen !== 'create') return;
+    const timer = setTimeout(async () => {
+      setTopicImageLoading(true);
+      setTopicImageQuery(query);
+      setSelectedTopicImages([]);
+      try {
+        const response = await fetch('/api/research/images?q=' + encodeURIComponent(query));
+        const data = await response.json();
+        if (response.ok) setTopicImages(data.results || []);
+        else setTopicImages([]);
+      } catch { setTopicImages([]); }
+      finally { setTopicImageLoading(false); }
+    }, 700);
+    return () => clearTimeout(timer);
+  }, [topic, course, screen]);
 
   useEffect(() => {
     const discardOnExit = () => {
