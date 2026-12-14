@@ -497,3 +497,11 @@
  .editorial-board{height:62%;gap:3%}.editorial-number{font-size:clamp(50px,15vw,90px)}.editorial-copy .rich-body{font-size:10px}
  .poster-accent-word{font-size:clamp(30px,9vw,54px)}.poster-board .rich-body{font-size:9px;max-width:88%}
 }
+
+/* Mind map without floating speech bubbles */
+.slide-canvas.layout-mindmap .mindmap-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 22px;width:100%;margin-top:3%;align-items:stretch}
+.slide-canvas.layout-mindmap .mindmap-node{position:relative;display:flex;align-items:center;min-height:58px;padding:12px 10px 12px 42px;border:0;border-bottom:1px solid rgba(255,255,255,.2);border-radius:0;background:transparent;box-shadow:none;transform:none!important;color:#f5f7fb}
+.slide-canvas.layout-mindmap .mindmap-node:before{content:counter(mind);counter-increment:mind;position:absolute;left:0;top:50%;transform:translateY(-50%);font-size:27px;font-weight:900;letter-spacing:-2px;color:var(--slide-accent)}
+.slide-canvas.layout-mindmap .mindmap-board{counter-reset:mind}
+.slide-canvas.layout-mindmap .mindmap-node span{font-size:clamp(10px,1.1vw,15px);line-height:1.25}
+@media(max-width:650px){.slide-canvas.layout-mindmap .mindmap-board{gap:0 8px}.slide-canvas.layout-mindmap .mindmap-node{min-height:42px;padding:7px 4px 7px 25px}.slide-canvas.layout-mindmap .mindmap-node:before{font-size:17px}.slide-canvas.layout-mindmap .mindmap-node span{font-size:7px}}
