@@ -190,8 +190,11 @@ function App() {
         ];
         academicFlow.forEach(([label, heading, body, type], i) => {
           const related = sourceItems[i % Math.max(sourceItems.length,1)];
+          const evidence = related?.snippet ? compactResearchText(related.snippet, 155) : '';
           nextSlides.push({
-            label, title: heading, body, type, visualRole: label.toLowerCase(),
+            label, title: heading,
+            body: evidence ? body + '\\n\\nEvidência da pesquisa: ' + evidence : body,
+            type, visualRole: label.toLowerCase(),
             references: related ? [{ title: related.title, url: related.url, source: related.source, year: related.year }] : []
           });
         });
