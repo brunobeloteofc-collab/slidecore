@@ -175,7 +175,7 @@ function App() {
         const sourceItems = found.slice(0, 8);
         nextSlides = [
           { label: 'Tema', title: title.toUpperCase(), body: '', type: 'cover' },
-          { label: 'Panorama', title: 'O QUE VOCÊ VAI ENTENDER', body: academicFlow.map((item,i)=>(i+1)+'. '+item[1]).join('\n'), type: 'mindmap' }
+          { label: 'Panorama', title: 'O QUE VOCÊ VAI ENTENDER', body: academicFlow.map((item,i)=>(i+1)+'. '+item[1]).join('\n'), type: 'infographic' }
         ];
         academicFlow.forEach(([label, heading, body, type], i) => {
           const related = sourceItems[i % Math.max(sourceItems.length,1)];
