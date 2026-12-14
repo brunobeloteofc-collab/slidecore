@@ -39,6 +39,7 @@ app.use(express.json({ limit: '2mb' }));
 
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 12, standardHeaders: 'draft-8', legacyHeaders: false });
 const apiLimiter = rateLimit({ windowMs: 60 * 1000, limit: 120, standardHeaders: 'draft-8', legacyHeaders: false });
+app.use('/api', apiLimiter);
 
 const registerSchema = z.object({
   name: z.string().trim().min(2).max(80),
@@ -169,7 +170,6 @@ app.delete('/api/projects/:id', requireAuth, async (req, res, next) => {
   } catch (error) { return next(error); }
 });
 
-app.use('/api', apiLimiter);
 if (fs.existsSync(path.join(distPath, 'index.html'))) {
   app.use(express.static(distPath, { index: false, maxAge: '1h' }));
   app.get(/^(?!\/api\/).*/, (_req, res) => res.sendFile(path.join(distPath, 'index.html')));
