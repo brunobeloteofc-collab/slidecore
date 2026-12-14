@@ -183,7 +183,7 @@ function App() {
           ['Evidências', 'O que a pesquisa demonstra?', 'Resultados e explicações encontrados nas fontes consultadas.', 'comparison'],
           ['Aplicação', 'Qual a importância prática?', 'Aplicações acadêmicas, profissionais e consequências observáveis.', 'visual']
         ];
-        const sourceItems = [...found.filter(item => item.kind === 'academic').slice(0, 5), ...found.filter(item => item.kind === 'book').slice(0, 3)];
+        const sourceItems = [...found.filter(item => item.kind === 'academic' && item.source !== 'PubMed / NCBI').slice(0, 4), ...found.filter(item => item.source === 'PubMed / NCBI').slice(0, 2), ...found.filter(item => item.kind === 'book').slice(0, 3)];
         nextSlides = [
           { label: 'Tema', title: title.toUpperCase(), body: '', type: 'cover' },
           { label: 'Panorama', title: 'O QUE VOCÊ VAI ENTENDER', body: academicFlow.map((item,i)=>(i+1)+'. '+item[1]).join('\n'), type: 'infographic' }
