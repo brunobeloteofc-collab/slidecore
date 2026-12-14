@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, Sparkles, Layers3, Presentation, ShieldCheck, WandSparkles, FileDown, Plus, X, Check, ChevronRight, Scale, BookOpen, Gavel, Landmark, Search, Menu, Download, LayoutTemplate, Clock3, Zap, Trash2, Copy } from 'lucide-react';
+import { ArrowRight, Sparkles, Layers3, Presentation, ShieldCheck, WandSparkles, FileDown, Plus, X, Check, ChevronRight, Scale, BookOpen, Gavel, Landmark, Search, Menu, Download, LayoutTemplate, Clock3, Zap, Trash2, Copy, Bold, Italic, Underline, Palette, Type } from 'lucide-react';
 
 const subjects = [
   { name: 'Direito Penal', detail: 'Teoria do crime, dolo, culpa e muito mais', icon: Gavel, color: 'violet', topics: ['Teoria do Crime','Dolo e Culpa','Concurso de Pessoas','Iter Criminis','Erro de Tipo e de Proibição'] },
@@ -40,6 +40,9 @@ function App() {
   const [imageQuery, setImageQuery] = useState('');
   const [imageResults, setImageResults] = useState([]);
   const [imageSearching, setImageSearching] = useState(false);
+  const [fontFamily, setFontFamily] = useState('Aptos');
+  const [textColor, setTextColor] = useState('#EAF3FF');
+  const [fontSize, setFontSize] = useState(15);
   useEffect(() => {
     if (!authToken) { setAuthUser(null); return; }
     localStorage.setItem('slidecore-token', authToken);
@@ -88,17 +91,17 @@ function App() {
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || 'Não foi possível pesquisar agora.');
         const found = data.results || [];
-        const titles = found.slice(0, 6).map(item => item.title);
+        const titles = found.slice(0, 6).map(item => String(item.title || '').split(/[.!?;]/)[0].slice(0, 52).trim());
         nextSlides = [
           { label: 'Tema', title: title.toUpperCase(), body: course + ' • APRESENTAÇÃO ACADÊMICA', type: 'cover' },
           { label: 'Mapa mental', title: 'VISÃO GERAL', body: titles.map((p,i)=>(i+1)+'. '+p).join('\n'), type: 'mindmap' },
           { label: 'Roteiro', title: 'SUBTEMAS E PONTOS-CHAVE', body: titles.map((p,i)=>(i+1)+'. '+p).join('\n'), type: 'content' }
         ];
         found.slice(0, 6).forEach((item, i) => {
-          const points = String(item.snippet || '').split(/\n+|(?<=[.!?])\s+/).map(p=>p.trim()).filter(p=>p.length>12).slice(0,4);
+          const points = String(item.snippet || '').split(/\n+|(?<=[.!?])\s+/).map(p=>p.trim()).filter(p=>p.length>12).map(p=>p.slice(0,72).trim()).slice(0,3);
           nextSlides.push({
             label: 'Ponto ' + (i + 1),
-            title: item.title.length > 72 ? item.title.slice(0,69) + '…' : item.title,
+            title: String(item.title || '').split(/[.!?;]/)[0].slice(0,48).toUpperCase(),
             body: [...points.map(p=>'• '+(p.length>145?p.slice(0,142)+'…':p)), item.year ? '• Ano: ' + item.year : '', '• Fonte: ' + item.source].filter(Boolean).join('\n'),
             type: 'content',
             references: [{ title: item.title, url: item.url, source: item.source, year: item.year }]
@@ -111,7 +114,7 @@ function App() {
         setNotice(data.notice + ' Os slides apresentam tópicos curtos; consulte as fontes originais para desenvolver a explicação oral.');
       } else {
         const paragraphs = content.split(/\n{2,}/).map(part=>part.trim()).filter(Boolean);
-        const points = paragraphs.flatMap(part=>part.split(/\n+|(?<=[.!?])\s+/).map(p=>p.replace(/^[-•*]\s*/, '').trim()).filter(p=>p.length>12)).slice(0,8);
+        const points = paragraphs.flatMap(part=>part.split(/\n+|(?<=[.!?])\s+/).map(p=>p.replace(/^[-•*]\s*/, '').trim().slice(0,72)).filter(p=>p.length>12)).slice(0,8);
         const structure = points.length ? points : paragraphs.slice(0,8);
         nextSlides = [
           { label: 'Tema', title: title.toUpperCase(), body: course + ' • APRESENTAÇÃO ACADÊMICA', type: 'cover' },
@@ -119,8 +122,8 @@ function App() {
           { label: 'Roteiro', title: 'SUBTEMAS E PONTOS-CHAVE', body: structure.map((p,i)=>(i+1)+'. '+p.slice(0,100)).join('\n'), type: 'content' },
           ...structure.map((point,i)=>({
             label: 'Ponto '+(i+1),
-            title: point.length>68?point.slice(0,65)+'…':point,
-            body: '• '+(point.length>145?point.slice(0,142)+'…':point),
+            title: point.slice(0,44).toUpperCase(),
+            body: '• '+point.slice(0,68),
             type: 'content'
           })),
           { label: 'Síntese', title: 'SÍNTESE FINAL', body: 'Retome os pontos centrais e destaque a relação entre os conceitos estudados.', type: 'quote' }
@@ -344,6 +347,8 @@ function App() {
     setNotice('PDF exportado. Revise fontes e diagramação antes de apresentar.');
   }
   function chooseLayout(type) { updateSlide('type', type); }
+  function formatSelection(command, value = null) { const editor=document.getElementById('slide-rich-body'); if(!editor)return; editor.focus(); document.execCommand(command,false,value); updateSlide('bodyHtml',editor.innerHTML); updateSlide('body',editor.innerText); }
+  function changeBodyHtml(html) { updateSlide('bodyHtml',html); updateSlide('body',new DOMParser().parseFromString(html,'text/html').body.innerText); }
 
   async function exportPowerPoint() {
     const { default: pptxgen } = await import('pptxgenjs-plus');
