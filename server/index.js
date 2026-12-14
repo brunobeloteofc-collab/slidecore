@@ -199,10 +199,16 @@ app.post('/api/research/search', researchLimiter, async (req, res) => {
       siteSearch('Senado Federal','senado.leg.br')
     ];
   } else if (healthTrack) {
+    const professionalCouncil = /biomed/.test(disciplineText)
+      ? [siteSearch('Conselho Federal de Biomedicina · normas e habilitações','cfbm.gov.br')]
+      : /farmac/.test(disciplineText)
+        ? [siteSearch('Conselho Federal de Farmácia · normas e publicações','site.cff.org.br')]
+        : [];
     officialSearches = [
       siteSearch('ANVISA · legislação, medicamentos e alertas','gov.br/anvisa'),
       siteSearch('Ministério da Saúde · protocolos e publicações','gov.br/saude'),
       siteSearch('Fiocruz · pesquisa e publicações','fiocruz.br'),
+      ...professionalCouncil,
       siteSearch('PubMed · literatura biomédica','pubmed.ncbi.nlm.nih.gov','Base científica'),
       siteSearch('SciELO · periódicos científicos','scielo.br','Base científica'),
       siteSearch('Farmacopeia Brasileira · ANVISA','gov.br/anvisa','Referência técnica')
