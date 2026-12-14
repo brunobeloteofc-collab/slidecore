@@ -149,21 +149,32 @@ function App() {
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || 'Não foi possível pesquisar agora.');
         const found = data.results || [];
-        const titles = found.slice(0, 6).map(item => compactResearchText(item.title, 52));
-        nextSlides = [
-          { label: 'Tema', title: title.toUpperCase(), body: course + ' • APRESENTAÇÃO ACADÊMICA', type: 'cover' },
-          { label: 'Mapa mental', title: 'VISÃO GERAL', body: titles.map((p,i)=>(i+1)+'. '+p).join('\n'), type: 'mindmap' },
-          { label: 'Roteiro', title: 'SUBTEMAS E PONTOS-CHAVE', body: titles.map((p,i)=>(i+1)+'. '+p).join('\n'), type: 'content' }
+        const isCellRespiration = /respira[cç][aã]o celular/i.test(title);
+        const academicFlow = isCellRespiration ? [
+          ['Conceito', 'O que é respiração celular?', 'Processo metabólico que converte energia química dos nutrientes em ATP.\n• Sustenta as funções celulares', 'visual'],
+          ['Localização', 'Onde acontece?', '• Glicólise: citoplasma\n• Ciclo de Krebs: matriz mitocondrial\n• Cadeia respiratória: membrana interna', 'split'],
+          ['Finalidade', 'Por que acontece?', '• Produzir ATP\n• Manter transporte ativo\n• Sustentar síntese e reparo celular', 'cards'],
+          ['Etapas', 'Como funciona?', 'Glicólise → Oxidação do piruvato → Ciclo de Krebs → Cadeia transportadora de elétrons', 'timeline'],
+          ['Energia', 'Como o ATP é produzido?', '• Elétrons alimentam a cadeia respiratória\n• Gradiente de prótons movimenta a ATP sintase', 'comparison'],
+          ['Aplicação', 'Qual a importância na Biomedicina?', '• Avaliação do metabolismo celular\n• Estudos de hipóxia e disfunção mitocondrial\n• Relação com doenças metabólicas', 'visual']
+        ] : [
+          ['Conceito', 'O que é ' + title + '?', 'Definição central e características fundamentais do tema.', 'visual'],
+          ['Contexto', 'Onde se aplica?', 'Contextos, sistemas ou situações em que o fenômeno aparece.', 'split'],
+          ['Finalidade', 'Por que acontece?', 'Causas, funções e fatores que explicam o fenômeno.', 'cards'],
+          ['Mecanismo', 'Como funciona?', 'Etapas, componentes e relações entre os processos.', 'timeline'],
+          ['Evidências', 'O que a pesquisa demonstra?', 'Resultados e explicações encontrados nas fontes consultadas.', 'comparison'],
+          ['Aplicação', 'Qual a importância prática?', 'Aplicações acadêmicas, profissionais e consequências observáveis.', 'visual']
         ];
-        found.slice(0, 6).forEach((item, i) => {
-          const points = String(item.snippet || '').split(/\n+|(?<=[.!?])\s+/).map(p => compactResearchText(p, 76)).filter(p => p.length > 12).slice(0, 3);
+        const sourceItems = found.slice(0, 8);
+        nextSlides = [
+          { label: 'Tema', title: title.toUpperCase(), body: '', type: 'cover' },
+          { label: 'Panorama', title: 'O QUE VOCÊ VAI ENTENDER', body: academicFlow.map((item,i)=>(i+1)+'. '+item[1]).join('\n'), type: 'mindmap' }
+        ];
+        academicFlow.forEach(([label, heading, body, type], i) => {
+          const related = sourceItems[i % Math.max(sourceItems.length,1)];
           nextSlides.push({
-            label: 'Ponto ' + (i + 1),
-            title: compactResearchText(item.title, 44).toUpperCase(),
-            body: points.map(p => '• ' + p).join('\n'),
-            type: ['visual','split','cards','timeline','comparison','quote'][i % 6],
-            visualRole: ['image-feature','editorial','key-points','sequence','contrast','quote'][i % 6],
-            references: [{ title: item.title, url: item.url, source: item.source, year: item.year }]
+            label, title: heading, body, type, visualRole: label.toLowerCase(),
+            references: related ? [{ title: related.title, url: related.url, source: related.source, year: related.year }] : []
           });
         });
         if (data.suggestedSearches?.length) nextSlides.push({
@@ -176,7 +187,7 @@ function App() {
         const points = paragraphs.flatMap(part=>part.split(/\n+|(?<=[.!?])\s+/).map(p=>p.replace(/^[-•*]\s*/, '').trim().slice(0,72)).filter(p=>p.length>12)).slice(0,8);
         const structure = points.length ? points : paragraphs.slice(0,8);
         nextSlides = [
-          { label: 'Tema', title: title.toUpperCase(), body: course + ' • APRESENTAÇÃO ACADÊMICA', type: 'cover' },
+          { label: 'Tema', title: title.toUpperCase(), body: '', type: 'cover' },
           { label: 'Mapa mental', title: 'VISÃO GERAL', body: structure.slice(0,6).map((p,i)=>(i+1)+'. '+p.slice(0,90)).join('\n'), type: 'mindmap' },
           { label: 'Roteiro', title: 'SUBTEMAS E PONTOS-CHAVE', body: structure.map((p,i)=>(i+1)+'. '+p.slice(0,100)).join('\n'), type: 'content' },
           ...structure.map((point,i)=>({
@@ -194,7 +205,7 @@ function App() {
       setSlides(illustrated); setProjectName(title); setTopicImages([]); setSelectedTopicImages([]);
     } catch (error) {
       setDesignTheme(detectedTheme); setAccent(visualProfile.accent);
-      setSlides([{ label: 'Capa', title: title.toUpperCase(), body: course + ' / APRESENTAÇÃO ACADÊMICA', type: 'cover' },
+      setSlides([{ label: 'Capa', title: title.toUpperCase(), body: '', type: 'cover' },
         { label: 'Desenvolvimento', title: 'Pontos fundamentais', body: 'Desenvolva os principais conceitos e acrescente referências verificadas.', type: 'cards' },
         { label: 'Conclusão', title: 'Síntese e reflexão', body: 'Retome a questão central e apresente uma conclusão fundamentada.', type: 'content' }]);
       setNotice(error.message + ' Foi criada uma estrutura inicial editável.');
@@ -692,7 +703,7 @@ function App() {
       <div className="editor-layout">
         <aside className="slide-sidebar"><div className="sidebar-title">SLIDES <span>{slides.length}</span></div>{slides.map((s,i)=><button key={i} onClick={()=>setActive(i)} className={active===i?'slide-thumb active':'slide-thumb'}><span className="thumb-number">{String(i+1).padStart(2,'0')}</span><div className="thumb-preview"><b>{s.title}</b><i/><i/></div><small>{s.label}</small></button>)}<button className="add-slide" onClick={addSlide}><Plus size={15}/> Adicionar slide</button><button className="add-slide duplicate-slide" onClick={duplicateSlide}><Layers3 size={14}/> Duplicar atual</button></aside>
         <section className="canvas-area"><div className="canvas-toolbar"><span><span className="live-dot"/> EDITOR DE APRESENTAÇÃO</span><span>FORMATO 16:9 · {progress}% DA SEQUÊNCIA</span></div>
-          <div className={'slide-canvas theme-' + designTheme + ' layout-' + (current?.type || 'content') + ' skin-' + (active % 6) + (current?.image ? ' has-image' : '')} style={{ '--slide-accent': '#' + activeDesign.accent, '--slide-font': fontFamily, '--slide-text': textColor, '--slide-size': fontSize + 'px' }}><div className="canvas-decoration"/><div className="slide-orbit"/><div className="topic-watermark-icon"><ThemeIcon size={112} strokeWidth={0.8}/></div>{current?.image && <img className="slide-image" src={current.image} alt={'Ilustração: ' + current.title}/>} {current?.imageCredit && <a className="image-attribution" href={current.imageCredit.page} target="_blank" rel="noreferrer">{current.imageCredit.license} · créditos</a>}<div className="canvas-content"><div className="canvas-kicker">{course.toUpperCase()} <span>•</span> {String(active+1).padStart(2,'0')}</div><textarea aria-label="Título do slide" className="canvas-title" value={current?.title || ''} onChange={e=>updateSlide('title',e.target.value)} rows={2}/><div className="canvas-line"/>{current?.type === 'mindmap' ? <div className="mindmap-board" aria-label="Mapa mental">{(current?.body || '').split('\n').filter(Boolean).map((node,i)=><div className={'mindmap-node node-'+i} key={i}><span>{node.replace(/^\d+\.\s*/, '')}</span></div>)}</div> : <div id="slide-rich-body" className="canvas-body rich-body" contentEditable suppressContentEditableWarning onBlur={e=>changeBodyHtml(e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{__html: current?.bodyHtml || (current?.body || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br/>')}}/>}<div className="canvas-watermark">{active===0?'SLIDECORE':''}</div><div className="canvas-footer"><span>{active===0?'SLIDECORE':''}</span><span>{String(active+1).padStart(2,'0')} / {String(slides.length).padStart(2,'0')}</span></div></div></div>
+          <div className={'slide-canvas theme-' + designTheme + ' layout-' + (current?.type || 'content') + ' skin-' + (active % 6) + (current?.image ? ' has-image' : '')} style={{ '--slide-accent': '#' + activeDesign.accent, '--slide-font': fontFamily, '--slide-text': textColor, '--slide-size': fontSize + 'px' }}><div className="canvas-decoration"/><div className="slide-orbit"/><div className="topic-watermark-icon"><ThemeIcon size={112} strokeWidth={0.8}/></div>{current?.image && <img className="slide-image" src={current.image} alt={'Ilustração: ' + current.title}/>} {current?.imageCredit && <a className="image-attribution" href={current.imageCredit.page} target="_blank" rel="noreferrer">{current.imageCredit.license} · créditos</a>}<div className="canvas-content"><div className="canvas-kicker">{active === 0 ? '' : 'SLIDECORE'} <span>•</span> {String(active+1).padStart(2,'0')}</div><textarea aria-label="Título do slide" className="canvas-title" value={current?.title || ''} onChange={e=>updateSlide('title',e.target.value)} rows={2}/><div className="canvas-line"/>{current?.type === 'mindmap' ? <div className="mindmap-board" aria-label="Mapa mental">{(current?.body || '').split('\n').filter(Boolean).map((node,i)=><div className={'mindmap-node node-'+i} key={i}><span>{node.replace(/^\d+\.\s*/, '')}</span></div>)}</div> : <div id="slide-rich-body" className="canvas-body rich-body" contentEditable suppressContentEditableWarning onBlur={e=>changeBodyHtml(e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{__html: current?.bodyHtml || (current?.body || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br/>')}}/>}<div className="canvas-watermark">{active===0?'SLIDECORE':''}</div><div className="canvas-footer"><span>{active===0?'SLIDECORE':''}</span><span>{String(active+1).padStart(2,'0')} / {String(slides.length).padStart(2,'0')}</span></div></div></div>
           <div className="canvas-nav"><button className="ghost-btn" disabled={active===0} onClick={()=>setActive(active-1)}>Anterior</button><span>{active+1} de {slides.length}</span><button className="ghost-btn" disabled={active===slides.length-1} onClick={()=>setActive(active+1)}>Próximo <ArrowRight size={14}/></button></div>
         </section>
         <aside className="properties-panel"><div className="sidebar-title">PROPRIEDADES</div><div className="property-group"><label>Nome do projeto</label><input value={projectName} onChange={e=>setProjectName(e.target.value)}/></div><div className="property-group"><label>Identificação do slide</label><input value={current?.label || ''} onChange={e=>updateSlide('label',e.target.value)}/></div><div className="property-group"><label>Composição visual</label><div className="layout-choice layout-choice-grid">{[['cover','Capa'],['content','Tópicos'],['cards','Destaque'],['quote','Citação'],['timeline','Cronologia'],['comparison','Comparação'],['mindmap','Mapa mental'],['split','Editorial'],['visual','Visual'],['minimal','Minimalista'],['poster','Pôster']].map(([type,label])=><button key={type} aria-label={'Layout '+label} title={label} className={'layout-swatch ' + (current?.type===type?'selected':'')} onClick={()=>chooseLayout(type)}/>)}</div><small>Escolha a composição deste slide</small></div><div className="property-group image-tools"><label>Imagem do slide</label><input id="slide-image-input" type="file" accept="image/*" hidden onChange={uploadSlideImage}/><button className="ghost-btn" onClick={()=>document.getElementById('slide-image-input')?.click()}><FileDown size={13}/> Enviar imagem</button><div className="free-image-search"><input aria-label="Pesquisar imagens livres" placeholder="Pesquisar imagem..." value={imageQuery} onChange={e=>setImageQuery(e.target.value)} onKeyDown={e=>e.key==='Enter'&&searchFreeImages()}/><button className="ghost-btn" disabled={imageSearching} onClick={searchFreeImages}><Search size={13}/>{imageSearching?'Buscando...':'Buscar imagens livres'}</button></div>{imageResults.length>0&&<div className="free-image-results">{imageResults.map(item=><button key={item.page} title={item.title} onClick={()=>selectFreeImage(item)}><img src={item.thumb} alt={item.title}/><span>{item.title}</span><small>{item.license} · {item.artist||'Autor não identificado'}</small></button>)}</div>}{current?.image && <button className="remove-image-btn" onClick={removeSlideImage}>Remover imagem</button>}<small>Pesquisa no Wikimedia Commons, com licença identificada. Algumas imagens exigem atribuição ou compartilhamento pela mesma licença. Consulte a página original.</small></div><div className="property-group"><label>Cor de destaque</label><div className="accent-options">{['42D9F5','6D8CFF','C084FC','F59E0B','4ADE80'].map(c=><button key={c} aria-label={'Cor '+c} title={'#'+c} style={{background:'#'+c}} className={accent===c?'accent-selected':''} onClick={()=>setAccent(c)}/>)}</div></div><div className="property-group"><label>Ordem do slide</label><div className="order-control"><button disabled={active===0} onClick={()=>{const n=[...slides];[n[active-1],n[active]]=[n[active],n[active-1]];setSlides(n);setActive(active-1)}}>↑</button><span>{active+1}</span><button disabled={active===slides.length-1} onClick={()=>{const n=[...slides];[n[active+1],n[active]]=[n[active],n[active+1]];setSlides(n);setActive(active+1)}}>↓</button></div></div><button className="delete-slide" onClick={removeSlide}><X size={14}/> Excluir slide</button></aside>
