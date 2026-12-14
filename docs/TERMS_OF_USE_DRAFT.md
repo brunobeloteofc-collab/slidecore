@@ -11,7 +11,7 @@ Contato: **brunobeloteofc@gmail.com**.
 A criação de uma conta exige a confirmação expressa de leitura e aceitação destes Termos e da Política de Privacidade. A plataforma registra a data e a versão dos Termos aceitos. O uso sem conta continua disponível, sujeito a estes Termos.
 
 ## 3. Funcionalidades e natureza temporária
-O SlideCore oferece criação assistida, organização de conteúdo fornecido pelo usuário, edição de slides, aplicação de layouts, inserção de imagens e exportação em PDF e PowerPoint.
+O SlideCore oferece pesquisa em bases públicas, organização de conteúdo fornecido pelo usuário, edição de slides, aplicação de layouts, inserção de imagens e exportação em PDF e PowerPoint.
 As apresentações são mantidas apenas em memória durante a sessão. Não existe biblioteca de projetos nem salvamento de apresentações em conta. Após a exportação, o usuário deve marcar a confirmação de ciência e escolher baixar um backup JSON ou continuar sem backup. Ao confirmar, o conteúdo temporário é descartado. Ao fechar a aba ou encerrar a sessão, alterações não exportadas são perdidas.
 O backup é baixado localmente pelo usuário e não é enviado ao SlideCore.
 
@@ -25,7 +25,7 @@ Não envie dados pessoais sensíveis, documentos sigilosos, informações de cli
 O conteúdo gerado por IA pode conter erros, omissões, desatualizações e referências incorretas. O usuário deve revisar fatos, legislação, jurisprudência, doutrina, citações, fontes, imagens e formatação antes de utilizar o material.
 
 ## 6. Uso acadêmico
-O usuário é responsável por observar as regras de sua instituição sobre integridade acadêmica, autoria, direitos autorais, citação e declaração de uso de IA. A plataforma não garante aprovação, nota, originalidade absoluta ou adequação automática às normas de uma instituição.
+O usuário é responsável por observar as regras de sua instituição sobre integridade acadêmica, autoria, direitos autorais, citação e declaração de uso de ferramentas digitais. A plataforma não garante aprovação, nota, originalidade absoluta ou adequação automática às normas de uma instituição.
 
 ## 7. Exportações
 O usuário deve conferir o arquivo PDF ou PowerPoint após a exportação, inclusive diagramação, fontes, imagens, links e compatibilidade com o software de destino. O usuário é responsável por guardar seus backups.
