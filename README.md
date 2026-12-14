@@ -65,7 +65,7 @@ O Vite encaminha as chamadas `/api` para a API local na porta 3000.
 - API de projetos na nuvem com isolamento por usuário.
 - Pipeline GitHub Actions para validar o build.
 
-## Configuração de produção
+## Documentos legais em revisão\n\nHá rascunhos de Política de Privacidade (LGPD) e Termos de Uso em `docs/`. Eles contêm campos pendentes e precisam de revisão jurídica e preenchimento dos dados do controlador antes de qualquer publicação.\n\n## Configuração de produção
 
 O arquivo `render.yaml` descreve um serviço web Node e um banco PostgreSQL. A sincronização inicial do Blueprint ainda não foi aplicada. A instância Postgres selecionada é paga; o Render informou que o workspace precisa ter uma forma de pagamento cadastrada para planejar esse recurso.
 
