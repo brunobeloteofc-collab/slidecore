@@ -253,7 +253,7 @@ function App() {
         });
         setGenerationStage('Finalizando a composição visual e preparando o editor…');
         setNotice(data.notice + ' A IA definiu a sequência, os formatos visuais e os recursos de cada slide. Revise o conteúdo e as fontes.');
-else {
+      } else {
         const lines = content.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
         const sections=[];
         const headingPattern=/^(?:\d+(?:\.\d+)*[.)]?\s*)?(INTRODUÇÃO|JUSTIFICATIVA|PROBLEMA(?: DE PESQUISA)?|HIPÓTESE(?:S)?|OBJETIVO(?:S)?(?: GERAL| ESPECÍFICOS)?|METODOLOGIA|MATERIAIS E MÉTODOS|REFERENCIAL TEÓRICO|FUNDAMENTAÇÃO TEÓRICA|REVISÃO(?: DA LITERATURA)?|RESULTADOS(?: E DISCUSSÃO)?|DISCUSSÃO|ANÁLISE(?: DOS DADOS)?|CONCLUSÃO|CONSIDERAÇÕES FINAIS|REFERÊNCIAS|CRONOGRAMA|[A-ZÁÉÍÓÚÂÊÔÃÕÇ0-9][A-ZÁÉÍÓÚÂÊÔÃÕÇ0-9 /()_-]{3,})$/i;
