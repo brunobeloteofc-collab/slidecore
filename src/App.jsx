@@ -441,7 +441,7 @@ function App() {
         </div>
         {mode==='meu-conteudo' && <textarea className="content-input" value={content} onChange={e=>setContent(e.target.value)} placeholder="Cole aqui seu texto, anotações ou material de estudo..."/>}
         <button className="primary-btn full-btn" onClick={generate} disabled={isGenerating}>{isGenerating ? 'Criando sua estrutura...' : 'Montar estrutura dos slides'} <ArrowRight size={18}/></button>
-        <p className="privacy-note"><ShieldCheck size={14}/> Você mantém o controle e poderá revisar cada informação.</p><p className="legal-note">Na criação assistida, fontes oficiais podem ser consultadas e incluídas em um slide de referências. Confira os links e a vigência das normas antes de apresentar.</p>
+        <p className="privacy-note"><ShieldCheck size={14}/> Você mantém o controle e poderá revisar cada informação.</p><p className="legal-note">Na criação assistida, fontes oficiais podem ser consultadas e incluídas em um slide de referências. Confira os links e a vigência das normas antes de apresentar.</p><p className="data-note">Ao usar recursos de IA, o tema e o conteúdo enviado são processados pela OpenAI para gerar slides ou imagens. Não envie dados pessoais, sigilosos ou protegidos.</p>
       </div>
     </main>}
 
