@@ -34,5 +34,8 @@
     "@vitejs/plugin-react": "^4.3.4",
     "vite": "^6.4.6",
     "prisma": "^7.10.1"
+  },
+  "engines": {
+    "node": ">=22 <23"
   }
 }
