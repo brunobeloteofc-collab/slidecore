@@ -626,3 +626,13 @@
 .slide-canvas .canvas-title:hover,.slide-canvas .rich-body:hover{outline:1px dashed rgba(91,205,255,.38);outline-offset:3px}
 .slide-canvas .canvas-title:active,.slide-canvas .rich-body:active{cursor:text}
 .slide-canvas .canvas-title, .slide-canvas .rich-body{--move-grip:rgba(91,205,255,.7)}
+
+.slide-canvas .canvas-title::after,.slide-canvas .rich-body::after{
+ content:'⠿';position:absolute;right:1px;top:0;width:18px;height:16px;
+ display:flex;align-items:center;justify-content:center;font:12px/1 sans-serif;
+ color:rgba(105,205,255,.0);background:transparent;border-radius:4px;
+ pointer-events:none;transition:color .15s,background .15s
+}
+.slide-canvas .canvas-title:hover::after,.slide-canvas .rich-body:hover::after{
+ color:rgba(105,205,255,.85);background:rgba(48,125,180,.15)
+}
