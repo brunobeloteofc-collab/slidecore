@@ -505,3 +505,16 @@
 .slide-canvas.layout-mindmap .mindmap-board{counter-reset:mind}
 .slide-canvas.layout-mindmap .mindmap-node span{font-size:clamp(10px,1.1vw,15px);line-height:1.25}
 @media(max-width:650px){.slide-canvas.layout-mindmap .mindmap-board{gap:0 8px}.slide-canvas.layout-mindmap .mindmap-node{min-height:42px;padding:7px 4px 7px 25px}.slide-canvas.layout-mindmap .mindmap-node:before{font-size:17px}.slide-canvas.layout-mindmap .mindmap-node span{font-size:7px}}
+
+/* SlideCore outline import and evidence visualization */
+.outline-import{display:grid;gap:12px;margin:14px 0}
+.outline-upload{display:grid;gap:7px;padding:18px;border:1px dashed rgba(104,199,235,.48);border-radius:12px;background:rgba(16,43,69,.55);cursor:pointer}
+.outline-upload input{position:absolute;width:1px;height:1px;opacity:0}
+.outline-upload span{display:flex;align-items:center;gap:9px;color:#eaf5ff;font-weight:750;font-size:13px}
+.outline-upload small{color:#9bb3cb;font-size:11px}
+.data-chart-board{display:grid;gap:18px;width:100%;max-width:88%;margin:auto}
+.data-chart-row{display:grid;grid-template-columns:minmax(100px,1fr) 2fr auto;align-items:center;gap:12px;color:#f5f8fc;font-size:clamp(10px,1vw,14px)}
+.data-chart-track{height:18px;background:rgba(255,255,255,.12);border-radius:20px;overflow:hidden}
+.data-chart-track i{display:block;height:100%;background:linear-gradient(90deg,var(--slide-accent),#7ee4e4);border-radius:20px}
+.data-chart-row b{font-size:15px;color:var(--slide-accent)}
+@media(max-width:650px){.data-chart-board{gap:10px}.data-chart-row{grid-template-columns:minmax(60px,1fr) 1.5fr auto;gap:6px;font-size:8px}.data-chart-track{height:12px}.data-chart-row b{font-size:10px}}
