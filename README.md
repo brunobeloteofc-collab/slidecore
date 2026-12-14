@@ -56,7 +56,9 @@ O Vite encaminha as chamadas `/api` para a API local na porta 3000.
 - API de IA com saída estruturada em JSON e regras para não inventar legislação, jurisprudência, doutrina ou referências.
 - Editor com edição de título, corpo e rótulo; adicionar, duplicar, excluir, navegar e reordenar slides.
 - Seis composições: capa, conteúdo, destaque, citação, cronologia e comparação.
-- Personalização da cor de destaque.\n- Upload de imagens com compressão no navegador e geração de ilustrações por IA sob demanda.\n- Inclusão de imagens em PowerPoint e PDF.
+- Personalização da cor de destaque.
+- Upload de imagens com compressão no navegador e geração de ilustrações por IA sob demanda.
+- Inclusão de imagens em PowerPoint e PDF.
 - Salvamento automático local, retomada do rascunho e backup/importação JSON.
 - Exportação PowerPoint (.pptx) e PDF.
 - Cadastro e login por e-mail/senha.
