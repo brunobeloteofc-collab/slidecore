@@ -1,57 +1,48 @@
 # Termos de Uso do SlideCore
-**RASCUNHO PARA REVISÃO JURÍDICA. NÃO PUBLICAR SEM PREENCHER OS CAMPOS ENTRE COLCHETES.**
+**RASCUNHO. NÃO PUBLICAR SEM PREENCHER IDENTIFICAÇÃO E CONTATO DO OPERADOR E VALIDAR COM A OPERAÇÃO REAL.**
 
 Última revisão: 14 de dezembro de 2026.
 
-## 1. Identificação do serviço
-O SlideCore é uma plataforma de apoio à criação, organização, edição e exportação de apresentações acadêmicas, operada por **[NOME/RAZÃO SOCIAL DO OPERADOR]**.
-
-Contato: **[E-MAIL DE CONTATO]**.
+## 1. Identificação e contato
+O SlideCore é uma plataforma de apoio à criação, organização, edição e exportação de apresentações acadêmicas, operada por **[NOME COMPLETO OU RAZÃO SOCIAL DO OPERADOR]**.
+Contato: **[E-MAIL PÚBLICO DE CONTATO]**.
 
 ## 2. Aceitação
-Ao acessar ou utilizar a plataforma, o usuário declara que leu estes Termos e a Política de Privacidade. A versão final deverá informar claramente como o aceite é registrado, especialmente no cadastro de contas.
+A criação de uma conta exige a confirmação expressa de leitura e aceitação destes Termos e da Política de Privacidade. A plataforma registra a data e a versão dos Termos aceitos. O uso sem conta continua disponível, sujeito a estes Termos.
 
-## 3. Funcionalidades
-A plataforma oferece recursos de edição de slides, modelos visuais, importação de imagens, exportação de arquivos, armazenamento local, contas opcionais e sincronização de projetos. Recursos de IA dependem de configuração e disponibilidade dos fornecedores externos.
+## 3. Funcionalidades e natureza temporária
+O SlideCore oferece criação assistida, organização de conteúdo fornecido pelo usuário, edição de slides, aplicação de layouts, inserção de imagens e exportação em PDF e PowerPoint.
+As apresentações são mantidas apenas em memória durante a sessão. Não existe biblioteca de projetos nem salvamento de apresentações em conta. Após a exportação, o usuário deve marcar a confirmação de ciência e escolher baixar um backup JSON ou continuar sem backup. Ao confirmar, o conteúdo temporário é descartado. Ao fechar a aba ou encerrar a sessão, alterações não exportadas são perdidas.
+O backup é baixado localmente pelo usuário e não é enviado ao SlideCore.
 
-## 4. Conta e segurança
-O usuário é responsável pela veracidade dos dados fornecidos e pela guarda de suas credenciais. É proibido compartilhar contas para contornar limites técnicos ou utilizar a plataforma para atividades ilícitas.
+## 4. Contas
+A conta é opcional e mantém dados cadastrais e credenciais, não apresentações. O usuário deve fornecer informações corretas, proteger sua senha e comunicar uso indevido. O usuário pode excluir a conta pela interface disponível.
+A disponibilidade dos dados de conta depende do provedor de banco de dados utilizado. Durante a fase inicial, o plano gratuito do Render Postgres tem expiração de 30 dias após a criação, o que pode ocasionar indisponibilidade e perda dos dados se não houver migração prévia.
 
-## 5. Conteúdo do usuário
-O usuário mantém os direitos que já possui sobre os textos, imagens, documentos e demais materiais enviados. Ao utilizar o serviço, autoriza o processamento técnico necessário para executar as funções solicitadas, inclusive o envio a provedores de IA quando acionar esses recursos.
+## 5. Conteúdo do usuário e recursos de IA
+O usuário mantém os direitos que já possui sobre o material fornecido. Ao acionar a IA, autoriza o processamento do tema, texto ou prompt necessário pela OpenAI para executar a solicitação.
+Não envie dados pessoais sensíveis, documentos sigilosos, informações de clientes, material protegido por segredo profissional ou conteúdo de terceiros sem autorização.
+O conteúdo gerado por IA pode conter erros, omissões, desatualizações e referências incorretas. O usuário deve revisar fatos, legislação, jurisprudência, doutrina, citações, fontes, imagens e formatação antes de utilizar o material.
 
-O usuário declara possuir os direitos ou autorizações necessários para utilizar o material enviado e não deverá inserir conteúdo protegido de terceiros sem autorização.
+## 6. Uso acadêmico
+O usuário é responsável por observar as regras de sua instituição sobre integridade acadêmica, autoria, direitos autorais, citação e declaração de uso de IA. A plataforma não garante aprovação, nota, originalidade absoluta ou adequação automática às normas de uma instituição.
 
-## 6. Conteúdo gerado por IA
-O conteúdo gerado por IA é assistivo e pode conter erros, omissões, desatualizações ou referências incorretas. O usuário deve revisar textos, fatos, imagens, legislação, jurisprudência, doutrina, citações e referências antes de utilizar ou apresentar o material.
+## 7. Exportações
+O usuário deve conferir o arquivo PDF ou PowerPoint após a exportação, inclusive diagramação, fontes, imagens, links e compatibilidade com o software de destino. O usuário é responsável por guardar seus backups.
 
-O SlideCore não substitui pesquisa acadêmica, orientação docente, revisão editorial ou aconselhamento jurídico profissional. A presença de uma fonte ou link não garante que ela sustente integralmente a afirmação correspondente.
-
-## 7. Uso acadêmico e responsabilidade
-O usuário é responsável por observar regras institucionais de integridade acadêmica, direitos autorais, citação e declaração de uso de IA. A plataforma não garante aprovação, nota, originalidade absoluta ou adequação a normas específicas de uma instituição.
-
-## 8. Exportações
-Arquivos PowerPoint e PDF devem ser revisados após a exportação, inclusive quanto à formatação, fontes, imagens, links e compatibilidade com o software de destino. O usuário deve manter backups dos projetos importantes.
+## 8. Condutas proibidas
+É proibido utilizar a plataforma para atividades ilícitas, violar direitos de terceiros, comprometer a segurança do serviço, explorar vulnerabilidades, automatizar abuso ou contornar controles técnicos.
 
 ## 9. Disponibilidade e alterações
-A plataforma poderá passar por manutenção, atualização ou indisponibilidade temporária. Funcionalidades poderão ser alteradas, desde que respeitados os direitos do consumidor e as obrigações legais aplicáveis.
+O SlideCore pode passar por manutenção, atualização ou indisponibilidade temporária. O serviço está em fase inicial e não oferece garantia de disponibilidade contínua. Alterações não afastam direitos previstos na legislação brasileira.
 
-## 10. Condutas proibidas
-É vedado utilizar o SlideCore para violar direitos de terceiros, disseminar conteúdo ilícito, tentar comprometer a segurança do serviço, explorar vulnerabilidades, automatizar abuso ou contornar controles de uso.
+## 10. Encerramento e responsabilidade
+O usuário pode excluir sua conta pela interface. Disposições sobre garantias e responsabilidade devem ser interpretadas conforme a legislação brasileira, sem afastar direitos indisponíveis ou direitos do consumidor.
 
-## 11. Limitação de responsabilidade
-As disposições definitivas sobre garantias, responsabilidade, força maior e direitos do consumidor deverão ser revisadas juridicamente e não poderão afastar direitos indisponíveis previstos na legislação brasileira.
+## 11. Lei aplicável
+Aplicam-se as leis da República Federativa do Brasil, respeitadas as regras legais de competência e proteção do consumidor.
 
-## 12. Encerramento e exclusão
-O usuário poderá deixar de utilizar o serviço e solicitar exclusão de conta e dados pelo canal **[E-MAIL DE CONTATO]**, observadas as obrigações legais de conservação. O procedimento técnico de exclusão deverá estar implementado antes da publicação.
-
-## 13. Lei aplicável e foro
-Aplicam-se as leis da República Federativa do Brasil, respeitadas as regras legais de competência e proteção do consumidor. Foro: **[DEFINIR CONFORME DOMICÍLIO/OPERAÇÃO E LEGISLAÇÃO APLICÁVEL]**.
-
-## 14. Pendências antes da publicação
-- Identificar o operador e disponibilizar contato.
-- Definir o processo de aceite dos Termos.
-- Implementar procedimento de exclusão de conta.
-- Revisar regras de uso de IA, limites e eventuais custos.
-- Revisar cláusulas de responsabilidade e foro.
-- Submeter o documento à revisão jurídica.
+## Pendências obrigatórias antes da publicação
+- Preencher nome/razão social e canal público de contato do operador.
+- Revisar juridicamente as cláusulas e confirmar o procedimento de exclusão de conta.
+- Confirmar condições de uso dos provedores externos e limites dos recursos de IA.
