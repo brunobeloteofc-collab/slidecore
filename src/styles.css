@@ -96,3 +96,10 @@
 
 
 .legal-note{max-width:650px;margin:12px auto 0;color:#8299b6;font-size:10px;line-height:1.65;text-align:center}
+
+
+.cloud-project-item{display:grid;grid-template-columns:minmax(0,1fr) 34px;gap:7px;align-items:stretch}
+.cloud-project-open{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;padding:13px;border:1px solid rgba(130,171,214,.15);border-radius:9px;background:rgba(16,43,73,.8);color:#e6f3ff;min-width:0}
+.cloud-project-open:hover{border-color:#4bcce9}
+.cloud-project-delete{border:1px solid rgba(255,132,152,.2);border-radius:9px;background:rgba(96,31,48,.25);color:#ff9caa;display:grid;place-items:center}
+.cloud-project-delete:hover{background:rgba(130,38,61,.45)}
