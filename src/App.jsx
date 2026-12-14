@@ -27,7 +27,6 @@ function App() {
   const [content, setContent] = useState('');
   const [projectName, setProjectName] = useState('Minha apresentação');
   const [accent, setAccent] = useState('42D9F5');
-  const [savedAt, setSavedAt] = useState('');
   const [authOpen, setAuthOpen] = useState(false);
   const [authMode, setAuthMode] = useState('login');
   const [authName, setAuthName] = useState('');
@@ -35,8 +34,6 @@ function App() {
   const [authPassword, setAuthPassword] = useState('');
   const [authToken, setAuthToken] = useState(() => localStorage.getItem('slidecore-token') || '');
   const [authUser, setAuthUser] = useState(null);
-  const [cloudProjects, setCloudProjects] = useState([]);
-  const [cloudProjectId, setCloudProjectId] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
   const [isGeneratingImage, setIsGeneratingImage] = useState(false);
   const [showBackupPrompt, setShowBackupPrompt] = useState(false);
@@ -50,14 +47,17 @@ function App() {
       .catch(() => { localStorage.removeItem('slidecore-token'); setAuthToken(''); setAuthUser(null); });
   }, [authToken]);
 
-  useEffect(() => { localStorage.removeItem('slidecore-project-v1'); }, []);
+  useEffect(() => {
+    const discardOnExit = () => { setSlides([]); setContent(''); setTopic(''); setProjectName('Minha apresentação'); };
+    window.addEventListener('pagehide', discardOnExit);
+    return () => window.removeEventListener('pagehide', discardOnExit);
+  }, []);
 
   const current = slides[active] || slides[0];
   const progress = useMemo(() => Math.round(((active + 1) / Math.max(slides.length, 1)) * 100), [active, slides.length]);
   const suggestedTopics = subjects.find(item => item.name === course)?.topics || [];
 
   function startBuilder(selectedCourse = course) {
-    setCloudProjectId('');
     setCourse(selectedCourse);
     setScreen('create');
     setMenuOpen(false);
@@ -123,84 +123,22 @@ function App() {
       if (!response.ok) throw new Error(data.error || 'Não foi possível autenticar.');
       setAuthToken(data.token); setAuthUser(data.user); setAuthPassword('');
       setNotice(authMode === 'register' ? 'Conta criada. Bem-vindo ao SlideCore!' : 'Login realizado com sucesso.');
-      loadCloudProjects(data.token);
     } catch (error) { setNotice(error.message || 'Falha ao conectar com a conta.'); }
   }
-  async function loadCloudProjects(token = authToken) {
-    if (!token) return;
-    try {
-      const response = await fetch('/api/projects', { headers: { Authorization: 'Bearer ' + token } });
-      const data = await response.json();
-      if (response.ok) setCloudProjects(data.projects || []);
-    } catch { setNotice('Não foi possível carregar os projetos da nuvem.'); }
-  }
-  async function saveToCloud() {
-    if (!authToken) { setAuthOpen(true); return; }
-    try {
-      const payload = { title: projectName || 'Minha apresentação', course, topic, accent, slides };
-      const response = await fetch(cloudProjectId ? '/api/projects/' + cloudProjectId : '/api/projects', {
-        method: cloudProjectId ? 'PUT' : 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + authToken },
-        body: JSON.stringify(payload)
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Falha ao salvar.');
-      setCloudProjectId(data.project.id);
-      await loadCloudProjects();
-      setNotice('Projeto sincronizado com sua conta.');
-    } catch (error) { setNotice(error.message || 'Não foi possível sincronizar.'); }
-  }
-  async function openCloudProject(id) {
-    try {
-      const response = await fetch('/api/projects/' + id, { headers: { Authorization: 'Bearer ' + authToken } });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Projeto indisponível.');
-      const project = data.project;
-      setSlides(project.slides); setProjectName(project.title); setCourse(project.course);
-      setTopic(project.topic || ''); setAccent(project.accent || '42D9F5');
-      setCloudProjectId(project.id); setActive(0); setScreen('editor'); setAuthOpen(false);
-    } catch (error) { setNotice(error.message); }
-  }
-  async function duplicateCloudProject(id) {
-    try {
-      const currentResponse = await fetch('/api/projects/' + id, { headers: { Authorization: 'Bearer ' + authToken } });
-      const currentData = await currentResponse.json();
-      if (!currentResponse.ok) throw new Error(currentData.error || 'Projeto indisponível.');
-      const original = currentData.project;
-      const response = await fetch('/api/projects', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + authToken },
-        body: JSON.stringify({ title: original.title + ' (cópia)', course: original.course, topic: original.topic, accent: original.accent, slides: original.slides })
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Não foi possível duplicar.');
-      await loadCloudProjects();
-      setNotice('Cópia criada na sua biblioteca.');
-    } catch (error) { setNotice(error.message); }
-  }
-  async function deleteCloudProject(id) {
-    if (!window.confirm('Excluir este projeto da nuvem? Esta ação não pode ser desfeita.')) return;
-    try {
-      const response = await fetch('/api/projects/' + id, { method: 'DELETE', headers: { Authorization: 'Bearer ' + authToken } });
-      if (!response.ok && response.status !== 204) throw new Error('Não foi possível excluir o projeto.');
-      setCloudProjects(items => items.filter(project => project.id !== id));
-      if (cloudProjectId === id) setCloudProjectId('');
-      setNotice('Projeto excluído da nuvem.');
-    } catch (error) { setNotice(error.message); }
-  }
   async function deleteAccount() {
-    if (!window.confirm('Excluir permanentemente sua conta e todos os projetos sincronizados? Esta ação não pode ser desfeita.')) return;
+    if (!window.confirm('Excluir permanentemente sua conta e seus dados cadastrais? Esta ação não pode ser desfeita.')) return;
     try {
       const response = await fetch('/api/auth/me', { method: 'DELETE', headers: { Authorization: 'Bearer ' + authToken } });
       if (!response.ok && response.status !== 204) throw new Error('Não foi possível excluir a conta.');
       signOut();
-      setNotice('Conta e projetos em nuvem excluídos.');
+      setNotice('Conta e dados cadastrais excluídos.');
     } catch (error) { setNotice(error.message); }
   }
   function signOut() {
     localStorage.removeItem('slidecore-token'); setAuthToken(''); setAuthUser(null);
-    setCloudProjects([]); setCloudProjectId(''); setAuthOpen(false);
-    setNotice('Você saiu da sua conta. O rascunho local continua neste dispositivo.');
+    setAuthOpen(false);
+    discardPresentation();
+    setNotice('Você saiu da sua conta. A apresentação temporária foi descartada.');
   }
 
   function uploadSlideImage(event) {
@@ -245,14 +183,19 @@ function App() {
   }
   function removeSlideImage() { updateSlide('image', ''); }
 
+  function discardPresentation() {
+    setSlides([]); setActive(0); setContent(''); setTopic(''); setProjectName('Minha apresentação');
+    setAccent('42D9F5'); setShowBackupPrompt(false); setAcknowledgedDataLoss(false); setScreen('home');
+  }
+
   function exportProjectBackup() {
     const data = { format: 'slidecore-project', version: 1, projectName, course, topic, accent, slides, exportedAt: new Date().toISOString() };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a'); a.href = url; a.download = 'slidecore-backup-emergencia.json'; a.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setShowBackupPrompt(false);
-    setNotice('Cópia de segurança exportada. Guarde o arquivo em local seguro.');
+    discardPresentation();
+    setNotice('Backup exportado. A apresentação temporária foi descartada desta sessão.');
   }
   function importProjectBackup(event) {
     const file = event.target.files?.[0];
@@ -262,7 +205,7 @@ function App() {
       try {
         const data = JSON.parse(String(reader.result || '{}'));
         if (data.format !== 'slidecore-project' || !Array.isArray(data.slides) || !data.slides.length) throw new Error('Formato inválido');
-        setSlides(data.slides); setCloudProjectId(''); setProjectName(data.projectName || 'Projeto importado');
+        setSlides(data.slides); setProjectName(data.projectName || 'Projeto importado');
         setCourse(data.course || 'Direito Penal'); setTopic(data.topic || '');
         setAccent(data.accent || '42D9F5'); setActive(0);
         setNotice('Projeto importado para esta sessão. Exporte um backup para mantê-lo.');
@@ -413,8 +356,9 @@ function App() {
     });
     try {
       await pptx.writeFile({ fileName: 'slidecore-apresentacao.pptx' });
+      setAcknowledgedDataLoss(false);
       setShowBackupPrompt(true);
-      setNotice('PowerPoint editável exportado com sucesso.');
+      setNotice('PowerPoint editável exportado. Confirme a ciência para encerrar esta apresentação temporária.');
     } catch (error) {
       console.error(error);
       setNotice('Não foi possível exportar agora. Tente novamente.');
@@ -431,7 +375,7 @@ function App() {
       <nav className={menuOpen ? 'nav-links open' : 'nav-links'}>
         <a href="#como-funciona" onClick={() => setMenuOpen(false)}>Como funciona</a>
         <a href="#temas" onClick={() => setMenuOpen(false)}>Temas</a>
-        <button className="ghost-btn account-nav" onClick={()=>{setAuthOpen(true); if(authToken) loadCloudProjects();}}>{authUser ? authUser.name : 'Entrar'}</button><button className="nav-cta" onClick={() => startBuilder()}>Criar apresentação <ArrowRight size={15}/></button>
+        <button className="ghost-btn account-nav" onClick={()=>setAuthOpen(true)}>{authUser ? authUser.name : 'Entrar'}</button><button className="nav-cta" onClick={() => startBuilder()}>Criar apresentação <ArrowRight size={15}/></button>
       </nav>
       <button className="mobile-menu" onClick={() => setMenuOpen(!menuOpen)} aria-label="Abrir menu">{menuOpen ? <X/> : <Menu/>}</button>
     </header>
@@ -511,7 +455,7 @@ function App() {
     </main>}
 
     {screen === 'editor' && <main className="editor-shell">
-      <div className="editor-top"><button className="brand compact" onClick={()=>setScreen('home')}><span className="brand-mark"><Layers3 size={18}/></span><span className="brand-word">slidecore<span className="brand-dot">.</span><small>BY BRUNO BELOTE</small></span></button><div className="editor-doc"><span className="save-indicator"/> {projectName} <small>Projeto temporário · não salvo automaticamente</small></div><div className="editor-actions"><input id="project-import" type="file" accept="application/json,.json" hidden onChange={importProjectBackup}/><button className="ghost-btn" onClick={()=>document.getElementById('project-import')?.click()}>Abrir backup</button><button className="ghost-btn" onClick={exportProjectBackup}>Backup</button><button className="ghost-btn" onClick={()=>setScreen('create')}>Configurações</button><button className="ghost-btn" onClick={saveToCloud}>{authUser ? 'Salvar na nuvem' : 'Entrar para salvar'}</button><button className="ghost-btn" onClick={exportPDF}><FileDown size={15}/> PDF</button><button className="primary-btn small-btn" onClick={exportPowerPoint}><Download size={15}/> PowerPoint</button></div></div>
+      <div className="editor-top"><button className="brand compact" onClick={()=>setScreen('home')}><span className="brand-mark"><Layers3 size={18}/></span><span className="brand-word">slidecore<span className="brand-dot">.</span><small>BY BRUNO BELOTE</small></span></button><div className="editor-doc"><span className="save-indicator"/> {projectName} <small>Projeto temporário · não salvo automaticamente</small></div><div className="editor-actions"><input id="project-import" type="file" accept="application/json,.json" hidden onChange={importProjectBackup}/><button className="ghost-btn" onClick={()=>document.getElementById('project-import')?.click()}>Abrir backup</button><button className="ghost-btn" onClick={exportProjectBackup}>Backup</button><button className="ghost-btn" onClick={()=>setScreen('create')}>Configurações</button><button className="ghost-btn" onClick={exportPDF}><FileDown size={15}/> PDF</button><button className="primary-btn small-btn" onClick={exportPowerPoint}><Download size={15}/> PowerPoint</button></div></div>
       <div className="editor-layout">
         <aside className="slide-sidebar"><div className="sidebar-title">SLIDES <span>{slides.length}</span></div>{slides.map((s,i)=><button key={i} onClick={()=>setActive(i)} className={active===i?'slide-thumb active':'slide-thumb'}><span className="thumb-number">{String(i+1).padStart(2,'0')}</span><div className="thumb-preview"><b>{s.title}</b><i/><i/></div><small>{s.label}</small></button>)}<button className="add-slide" onClick={addSlide}><Plus size={15}/> Adicionar slide</button><button className="add-slide duplicate-slide" onClick={duplicateSlide}><Layers3 size={14}/> Duplicar atual</button></aside>
         <section className="canvas-area"><div className="canvas-toolbar"><span><span className="live-dot"/> EDITOR DE APRESENTAÇÃO</span><span>FORMATO 16:9 · {progress}% DA SEQUÊNCIA</span></div>
@@ -531,7 +475,7 @@ function App() {
           <span>Confirmo que li e estou ciente de que meus slides e alterações não salvas serão apagados quando eu encerrar a sessão ou fechar o site.</span>
         </label>
         <button className="primary-btn full-btn" disabled={!acknowledgedDataLoss} onClick={exportProjectBackup}><Download size={16}/> Confirmar ciência e baixar backup</button>
-        <button className="account-switch" disabled={!acknowledgedDataLoss} onClick={()=>setShowBackupPrompt(false)}>Confirmar ciência e continuar sem backup</button>
+        <button className="account-switch" disabled={!acknowledgedDataLoss} onClick={()=>{discardPresentation();setNotice('Ciência confirmada. A apresentação temporária foi descartada.')}}>Confirmar ciência e continuar sem backup</button>
         <p className="account-footnote">O backup preserva textos, layouts, cores e imagens. Guarde o arquivo em local seguro.</p>
       </section>
     </div>}
@@ -539,11 +483,10 @@ function App() {
       <section className="account-modal" role="dialog" aria-modal="true" aria-labelledby="account-title">
         <button className="modal-close" onClick={()=>setAuthOpen(false)} aria-label="Fechar"><X size={18}/></button>
         <span className="eyebrow">SLIDECORE ACCOUNT</span>
-        <h2 id="account-title">{authUser ? 'Sua biblioteca' : authMode==='register' ? 'Crie sua conta' : 'Entre no SlideCore'}</h2>
+        <h2 id="account-title">{authUser ? 'Sua conta' : authMode==='register' ? 'Crie sua conta' : 'Entre no SlideCore'}</h2>
         {authUser ? <>
-          <p className="account-welcome">Olá, {authUser.name}. Seus projetos ficam sincronizados na sua conta.</p>
-          <div className="cloud-project-list">{cloudProjects.length ? cloudProjects.map(project=><div className="cloud-project-item" key={project.id}><button className="cloud-project-open" onClick={()=>openCloudProject(project.id)}><span><b>{project.title}</b><small>{project.course} · Atualizado {new Date(project.updatedAt).toLocaleDateString('pt-BR')}</small></span><ChevronRight size={16}/></button><button className="cloud-project-copy" title="Duplicar projeto" aria-label="Duplicar projeto" onClick={()=>duplicateCloudProject(project.id)}><Copy size={14}/></button><button className="cloud-project-delete" title="Excluir projeto" aria-label="Excluir projeto" onClick={()=>deleteCloudProject(project.id)}><Trash2 size={14}/></button></div>) : <p>Nenhum projeto na nuvem ainda. Abra uma apresentação e clique em “Salvar na nuvem”.</p>}</div>
-          <div className="account-danger-actions"><button className="ghost-btn signout-btn" onClick={signOut}>Sair da conta</button><button className="delete-account-btn" onClick={deleteAccount}>Excluir conta e projetos</button></div>
+          <p className="account-welcome">Olá, {authUser.name}. Sua conta mantém apenas seus dados cadastrais. As apresentações são temporárias e não ficam armazenadas na plataforma.</p>
+          <div className="account-danger-actions"><button className="ghost-btn signout-btn" onClick={signOut}>Sair da conta</button><button className="delete-account-btn" onClick={deleteAccount}>Excluir conta</button></div>
         </> : <>
           <form className="account-form" onSubmit={submitAuth}>
             {authMode==='register' && <label>Seu nome<input required minLength="2" maxLength="80" value={authName} onChange={e=>setAuthName(e.target.value)} placeholder="Como podemos chamar você?"/></label>}
@@ -552,7 +495,7 @@ function App() {
             <button className="primary-btn full-btn" type="submit">{authMode==='register'?'Criar conta':'Entrar'} <ArrowRight size={16}/></button>
           </form>
           <button className="account-switch" onClick={()=>setAuthMode(authMode==='register'?'login':'register')}>{authMode==='register'?'Já tenho uma conta. Entrar':'Ainda não tem conta? Criar gratuitamente'}</button>
-          <p className="account-footnote">Você pode criar apresentações sem conta. A conta é opcional e serve para sincronizar seus projetos.</p>
+          <p className="account-footnote">A conta é opcional e serve apenas para identificação e acesso. Nenhum slide ou apresentação é salvo na sua conta.</p>
         </>}
       </section>
     </div>}
