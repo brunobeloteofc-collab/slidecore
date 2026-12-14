@@ -339,7 +339,7 @@ function App() {
       }
       if (slide.image) pdf.addImage(slide.image, 'JPEG', pageW - 270, 145, 210, 160);
       pdf.setTextColor(129, 152, 184); pdf.setFont('helvetica', 'normal'); pdf.setFontSize(8);
-      pdf.text('SLIDECORE  |  BY BRUNO BELOTE', 52, pageH - 28);
+      if (index === 0) { pdf.setTextColor(129,152,184); pdf.setFontSize(9); pdf.text('SLIDECORE', pageW - 125, pageH - 28); }
       pdf.text(String(index + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0'), pageW - 95, pageH - 28);
     });
     pdf.save('slidecore-apresentacao.pdf');
