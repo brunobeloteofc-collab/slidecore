@@ -333,3 +333,48 @@
   .slide-sidebar .slide-thumb{width:100%}
   .properties-panel .property-group{margin:15px 2px}
 }
+
+/* Editorial rhythm: varied slide identities, compact hierarchy and motion */
+.slide-canvas{position:relative;isolation:isolate;overflow:hidden}
+.slide-canvas .canvas-title{font-size:clamp(18px,2.15vw,29px)!important;line-height:1.12;letter-spacing:-.55px;max-width:82%;font-weight:760}
+.slide-canvas.layout-cover .canvas-title{font-size:clamp(28px,3.5vw,45px)!important;max-width:76%;line-height:1.02;letter-spacing:-1.5px}
+.slide-canvas.layout-poster .canvas-title{font-size:clamp(22px,3vw,39px)!important;text-transform:none;letter-spacing:-.9px}
+.slide-canvas.skin-0{background:radial-gradient(ellipse at 82% 18%,rgba(87,205,235,.26),transparent 36%),linear-gradient(132deg,#08243a,#15516a 62%,#0a283c)}
+.slide-canvas.skin-1{background:radial-gradient(ellipse at 18% 82%,rgba(224,132,91,.24),transparent 38%),linear-gradient(132deg,#38212b,#653b43 62%,#271d2d)}
+.slide-canvas.skin-2{background:radial-gradient(ellipse at 82% 12%,rgba(179,145,242,.27),transparent 38%),linear-gradient(132deg,#201c42,#3c326c 62%,#171a38)}
+.slide-canvas.skin-3{background:radial-gradient(ellipse at 12% 12%,rgba(115,213,161,.22),transparent 38%),linear-gradient(132deg,#102e2c,#1c5a4c 62%,#102b31)}
+.slide-canvas.skin-4{background:radial-gradient(ellipse at 85% 85%,rgba(236,190,112,.23),transparent 38%),linear-gradient(132deg,#34291d,#66502d 62%,#28251e)}
+.slide-canvas.skin-5{background:radial-gradient(ellipse at 15% 18%,rgba(235,139,191,.22),transparent 40%),linear-gradient(132deg,#382139,#633a61 62%,#261b34)}
+.slide-canvas.skin-0 .canvas-title{font-family:Manrope,sans-serif}
+.slide-canvas.skin-1 .canvas-title{font-family:Georgia,serif;font-weight:600}
+.slide-canvas.skin-2 .canvas-title{font-family:'DM Sans',sans-serif;font-weight:850;letter-spacing:-1.1px}
+.slide-canvas.skin-3 .canvas-title{font-family:Georgia,serif;font-style:italic;font-weight:600}
+.slide-canvas.skin-4 .canvas-title{font-family:Manrope,sans-serif;font-weight:650;letter-spacing:-.3px}
+.slide-canvas.skin-5 .canvas-title{font-family:'DM Sans',sans-serif;font-weight:750}
+.slide-canvas.skin-1 .canvas-line,.slide-canvas.skin-4 .canvas-line{width:34%;height:3px}
+.slide-canvas.skin-2 .canvas-line{width:12%;height:5px;border-radius:9px}
+.slide-canvas.skin-3 .canvas-line{width:55%;height:1px;opacity:.7}
+.slide-canvas.skin-5 .canvas-line{width:22%;height:3px;transform:skewX(-24deg)}
+.slide-canvas.skin-1 .canvas-content{padding-left:3%;border-left:3px solid var(--slide-accent)}
+.slide-canvas.skin-2 .canvas-content{padding:3%;background:rgba(8,10,35,.18);backdrop-filter:blur(3px);border-radius:20px}
+.slide-canvas.skin-3 .canvas-content{justify-content:flex-end;padding-bottom:5%}
+.slide-canvas.skin-4 .canvas-content{padding:3% 4%;border:1px solid rgba(255,235,195,.24);border-radius:4px}
+.slide-canvas.skin-5 .canvas-content{padding:2% 3%}
+.slide-canvas.layout-visual .canvas-title,.slide-canvas.layout-split .canvas-title{max-width:94%;font-size:clamp(17px,2vw,27px)!important}
+.slide-canvas.layout-visual .rich-body,.slide-canvas.layout-split .rich-body{max-width:92%}
+.slide-canvas.layout-mindmap .canvas-title{font-size:clamp(16px,1.9vw,25px)!important}
+.slide-canvas .canvas-kicker{font-size:8px;letter-spacing:2.5px}
+.slide-canvas .rich-body{font-size:clamp(11px,1.05vw,14px);line-height:1.55}
+.slide-canvas.layout-cover .canvas-body{display:none}
+.slide-canvas.layout-timeline .rich-body{border-top:2px solid var(--slide-accent);padding-top:15px}
+.slide-canvas.layout-comparison .canvas-content{border-radius:2px 18px 2px 18px}
+.slide-canvas .slide-image{filter:saturate(1.12) contrast(1.04);transition:transform .7s cubic-bezier(.2,.7,.2,1),filter .7s}
+.slide-canvas.has-image .slide-image{animation:slideImageReveal .7s ease both}
+@keyframes slideImageReveal{from{opacity:0;transform:scale(1.07)}to{opacity:1;transform:scale(1)}}
+.slide-canvas .canvas-decoration{transition:all .45s ease}
+@media(max-width:650px){
+ .slide-canvas .canvas-title{font-size:clamp(14px,3.8vw,21px)!important;max-width:90%}
+ .slide-canvas.layout-cover .canvas-title{font-size:clamp(22px,6vw,32px)!important;max-width:90%}
+ .slide-canvas.layout-poster .canvas-title{font-size:clamp(18px,4.8vw,27px)!important}
+ .slide-canvas .rich-body{font-size:clamp(8px,2vw,11px)}
+}
