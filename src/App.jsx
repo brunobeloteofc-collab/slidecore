@@ -511,7 +511,7 @@ function App() {
             <button className="primary-btn full-btn" type="submit">{authMode==='register'?'Criar conta':'Entrar'} <ArrowRight size={16}/></button>
           </form>
           <button className="account-switch" onClick={()=>setAuthMode(authMode==='register'?'login':'register')}>{authMode==='register'?'Já tenho uma conta. Entrar':'Ainda não tem conta? Criar gratuitamente'}</button>
-          <p className="account-footnote">A conta é opcional e serve apenas para identificação e acesso. Nenhum slide ou apresentação é salvo na sua conta.</p>
+          <p className="account-footnote">A conta é opcional e serve apenas para identificação e acesso. Nenhum slide ou apresentação é salvo na sua conta. O ambiente inicial usa banco gratuito temporário: os dados cadastrais podem ficar indisponíveis após 30 dias se não houver migração.</p>
         </>}
       </section>
     </div>}
