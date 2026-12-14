@@ -415,3 +415,36 @@
   .editor-top{padding-bottom:8px}
   .editor-actions{padding-bottom:0}
 }
+
+
+/* Rich text studio and quick visual library */
+.slide-editor-tools{
+  margin:18px 0 4px;padding:15px 16px;border:1px solid rgba(116,173,220,.2);
+  border-radius:12px;background:linear-gradient(145deg,rgba(13,34,57,.96),rgba(8,23,41,.96));
+  box-shadow:0 12px 30px rgba(0,0,0,.16)
+}
+.slide-tools-heading{display:flex;align-items:center;gap:8px;color:#e9f4ff;font-size:12px}
+.slide-tools-heading small{margin-left:auto;color:#8fa8c3;font-size:10px}
+.slide-editor-tools .format-toolbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:12px 0}
+.slide-editor-tools .format-toolbar button,.slide-editor-tools .format-toolbar label{
+  min-width:36px;height:36px;padding:7px;border:1px solid rgba(132,177,219,.25);
+  border-radius:7px;background:#102a47;color:#e7f4ff;display:inline-flex;
+  align-items:center;justify-content:center;gap:5px;cursor:pointer
+}
+.slide-editor-tools .format-toolbar button:hover,.slide-editor-tools .visual-library-items button:hover{border-color:#5dd6ed;background:#17405d}
+.slide-editor-tools .format-toolbar select{min-width:115px;height:36px;padding:6px 9px;border:1px solid rgba(132,177,219,.25);border-radius:7px;background:#102a47;color:#e7f4ff;font-size:11px}
+.slide-editor-tools .format-toolbar label input{width:23px;height:23px;padding:0;border:0;background:transparent}
+.visual-library{border-top:1px solid rgba(132,177,219,.15);padding-top:11px}
+.visual-library-title{display:block;margin-bottom:8px;color:#9fb8d2;font-size:10px;font-weight:750;letter-spacing:.7px;text-transform:uppercase}
+.visual-library-items{display:flex;flex-wrap:wrap;gap:6px}
+.visual-library-items button{width:34px;height:34px;border:1px solid rgba(132,177,219,.2);border-radius:7px;background:#0d233b;color:#fff;font-size:17px;cursor:pointer}
+.visual-library small{display:block;margin-top:9px;color:#819bb6;font-size:9px;line-height:1.5}
+.slide-canvas .rich-body{font-family:var(--slide-font);font-size:var(--slide-size);color:var(--slide-text)}
+@media(max-width:650px){
+ .slide-editor-tools{margin:12px 0 4px;padding:12px}
+ .slide-tools-heading{flex-wrap:wrap}
+ .slide-tools-heading small{width:100%;margin:0}
+ .slide-editor-tools .format-toolbar select{flex:1;min-width:100px}
+ .slide-editor-tools .format-toolbar button,.slide-editor-tools .format-toolbar label{min-width:38px;height:38px}
+ .visual-library-items button{width:36px;height:36px}
+}
