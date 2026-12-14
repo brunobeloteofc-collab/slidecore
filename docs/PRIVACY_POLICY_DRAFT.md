@@ -22,8 +22,8 @@ O backup é gerado localmente e baixado pelo próprio usuário. O SlideCore não
 Os dados de conta são tratados para criar e administrar a conta, autenticar o usuário, registrar o aceite contratual, permitir exclusão da conta e proteger a plataforma. Dados técnicos podem ser utilizados para segurança, prevenção de abuso e funcionamento do serviço.
 As bases legais aplicáveis devem ser confirmadas pelo controlador e documentadas conforme cada finalidade, incluindo execução de contrato, cumprimento de obrigação legal e legítimo interesse, quando cabíveis.
 
-## 5. Inteligência artificial e compartilhamento
-Quando o usuário solicita geração ou organização por IA, o conteúdo necessário ao pedido é transmitido à OpenAI por sua API. A API de respostas é chamada com `store: false`; isso não significa ausência absoluta de tratamento ou retenção pelo fornecedor. Aplicam-se também os termos, políticas de privacidade, controles de retenção e condições contratuais da OpenAI.
+## 5. Pesquisa e compartilhamento
+O recurso de pesquisa envia o tema e a área informados às APIs públicas OpenAlex, Crossref e Wikipédia. Essas plataformas podem registrar e tratar consultas conforme seus próprios termos e políticas. O SlideCore não envia textos completos das apresentações nem armazena consultas e resultados no banco de dados.
 A Render fornece hospedagem da aplicação e banco de dados. Esses fornecedores podem tratar dados técnicos e dados necessários à prestação dos serviços, conforme seus próprios termos e políticas.
 Podem ocorrer operações de tratamento fora do Brasil. O controlador deve confirmar os países envolvidos e as salvaguardas legais aplicáveis à transferência internacional antes da publicação.
 
