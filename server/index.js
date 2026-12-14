@@ -346,10 +346,11 @@ app.post('/api/ai/compose', aiLimiter, async (req, res) => {
       'REGRA ABSOLUTA: não escreva parágrafos, explicações, frases longas ou texto de apresentação. O apresentador explica oralmente.',
       'Cada slide deve ter um título curto e de 3 a 7 palavras-chave ou expressões nominais curtas.',
       'Escolha a composição visual adequada: process, infographic, radial, editorial, mindmap, poster, cards, comparison, timeline, chart.',
+      'Atue também como diretor de arte: cada slide deve ter identidade visual própria e coerente com o assunto. Varie deliberadamente entre estilos editorial, swiss, brutalist, cinematic, botanical, blueprint e minimal. Combine tipografia expressiva com contraste entre título e palavras-chave, escalas diferentes, alinhamentos assimétricos e áreas de respiro. Não repita a mesma grade em todos os slides. A capa deve ser especialmente impactante, com título bem posicionado e sem barras atravessando o texto.',
       'Não invente estatísticas, percentuais, resultados, citações, autores ou dados. Só use dados quantitativos que estejam explicitamente nos pontos ou nas fontes recebidas.',
       'Não trate ausência de dados como resultado. Se não houver números verificáveis, não crie slide chart.',
       'Preserve a estrutura e o sentido acadêmico do roteiro. Não crie fatos que não estejam apoiados no material.',
-      'Responda SOMENTE com JSON válido no formato {"slides":[{"heading":"...","keywords":["..."],"composition":"...","chartData":[{"label":"...","value":1}]}]}. chartData deve ser omitido quando não houver números explícitos.'
+      'Responda SOMENTE com JSON válido no formato {"slides":[{"heading":"...","keywords":["..."],"composition":"...","visualStyle":"editorial|swiss|brutalist|cinematic|botanical|blueprint|minimal","chartData":[{"label":"...","value":1}]}]}. Escolha um visualStyle por slide e varie os estilos. chartData deve ser omitido quando não houver números explícitos.'
     ].join(' ');
     const user = JSON.stringify({ course, topic, sections, research });
     const result = await runCloudflareAI('@cf/google/gemma-4-26b-a4b-it', {
@@ -366,6 +367,7 @@ app.post('/api/ai/compose', aiLimiter, async (req, res) => {
       heading: cleanText(slide.heading || sections[index]?.heading || 'Tópico').slice(0, 120),
       keywords: (Array.isArray(slide.keywords) ? slide.keywords : []).map(value => cleanText(value).slice(0, 90)).filter(Boolean).slice(0, 7),
       composition: allowed.has(slide.composition) ? slide.composition : 'infographic',
+      visualStyle: ['editorial','swiss','brutalist','cinematic','botanical','blueprint','minimal'].includes(slide.visualStyle) ? slide.visualStyle : ['editorial','swiss','cinematic','botanical','blueprint','brutalist','minimal'][index % 7],
       chartData: Array.isArray(slide.chartData) ? slide.chartData.slice(0, 8).map(point => ({ label: cleanText(point.label).slice(0, 60), value: Number(point.value) })).filter(point => point.label && Number.isFinite(point.value)) : undefined
     })).filter(slide => slide.heading && slide.keywords.length);
     if (!slides.length) throw new Error('A IA não conseguiu estruturar os tópicos deste arquivo.');
