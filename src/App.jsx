@@ -39,6 +39,7 @@ function App() {
   const [authUser, setAuthUser] = useState(null);
   const [cloudProjects, setCloudProjects] = useState([]);
   const [cloudProjectId, setCloudProjectId] = useState('');
+  const [isGenerating, setIsGenerating] = useState(false);
   useEffect(() => {
     if (!authToken) { setAuthUser(null); return; }
     localStorage.setItem('slidecore-token', authToken);
@@ -81,17 +82,38 @@ function App() {
     setScreen('create');
     setMenuOpen(false);
   }
-  function generate() {
+  async function generate() {
     const title = topic.trim() || 'Fundamentos do Direito';
+    if (mode === 'meu-conteudo' && !content.trim()) {
+      setNotice('Cole seu conteúdo antes de solicitar a organização.');
+      return;
+    }
+    setIsGenerating(true);
     setProjectName(title);
-    setSlides([
-      { label: 'Capa', title: title.toUpperCase(), body: course + '  /  APRESENTAÇÃO ACADÊMICA', type: 'cover' },
-      { label: 'Introdução', title: 'Contextualização', body: content.trim() || 'Apresente aqui o contexto, a relevância e os conceitos essenciais do tema. O conteúdo poderá ser refinado no editor.', type: 'content' },
-      { label: 'Desenvolvimento', title: 'Pontos fundamentais', body: 'Organize os principais conceitos, fundamentos legais e posições doutrinárias em uma sequência lógica e objetiva.', type: 'cards' },
-      { label: 'Conclusão', title: 'Síntese e reflexão', body: 'Retome a questão central, destaque os aprendizados e apresente uma conclusão fundamentada.', type: 'content' },
-    ]);
-    setActive(0);
-    setScreen('editor');
+    try {
+      const response = await fetch('/api/ai/structure', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ course, topic: title, mode, content, slideCount: 7 })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Assistência por IA indisponível.');
+      setSlides(data.presentation.slides);
+      setProjectName(data.presentation.title || title);
+      setNotice('Estrutura criada com assistência de IA. Revise o conteúdo antes de apresentar.');
+    } catch (error) {
+      setSlides([
+        { label: 'Capa', title: title.toUpperCase(), body: course + '  /  APRESENTAÇÃO ACADÊMICA', type: 'cover' },
+        { label: 'Introdução', title: 'Contextualização', body: content.trim() || 'Apresente aqui o contexto, a relevância e os conceitos essenciais do tema. Desenvolva e revise este conteúdo.', type: 'content' },
+        { label: 'Desenvolvimento', title: 'Pontos fundamentais', body: 'Organize os principais conceitos, fundamentos legais e posições doutrinárias em uma sequência lógica e objetiva. Verifique as referências em fontes confiáveis.', type: 'cards' },
+        { label: 'Conclusão', title: 'Síntese e reflexão', body: 'Retome a questão central, destaque os aprendizados e apresente uma conclusão fundamentada.', type: 'content' },
+      ]);
+      setNotice(error.message + ' Foi criada uma estrutura inicial editável, sem geração por IA.');
+    } finally {
+      setActive(0);
+      setScreen('editor');
+      setIsGenerating(false);
+    }
   }
   function updateSlide(key, value) {
     setSlides(items => items.map((s, i) => i === active ? { ...s, [key]: value } : s));
@@ -355,7 +377,7 @@ function App() {
           <button className={mode==='meu-conteudo'?'mode-card selected':'mode-card'} onClick={()=>setMode('meu-conteudo')}><span className="mode-icon"><BookOpen/></span><b>Meu conteúdo</b><small>Insira seu material para organizar em uma sequência de slides.</small><span className="radio-dot"/></button>
         </div>
         {mode==='meu-conteudo' && <textarea className="content-input" value={content} onChange={e=>setContent(e.target.value)} placeholder="Cole aqui seu texto, anotações ou material de estudo..."/>}
-        <button className="primary-btn full-btn" onClick={generate}>Montar estrutura dos slides <ArrowRight size={18}/></button>
+        <button className="primary-btn full-btn" onClick={generate} disabled={isGenerating}>{isGenerating ? 'Criando sua estrutura...' : 'Montar estrutura dos slides'} <ArrowRight size={18}/></button>
         <p className="privacy-note"><ShieldCheck size={14}/> Você mantém o controle e poderá revisar cada informação.</p>
       </div>
     </main>}
