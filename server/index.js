@@ -114,7 +114,7 @@ app.post('/api/research/search', researchLimiter, async (req, res) => {
   const requests = [
     fetch('https://api.openalex.org/works?search=' + encoded + '&per-page=8&sort=relevance_score:desc', { signal: AbortSignal.timeout(12000), headers: { 'User-Agent': 'SlideCore/1.0 (academic research)' } }),
     fetch('https://api.crossref.org/works?query=' + encoded + '&rows=8&select=title,author,published,URL,abstract,type,container-title', { signal: AbortSignal.timeout(12000), headers: { 'User-Agent': 'SlideCore/1.0 (academic research)' } }),
-    fetch('https://www.googleapis.com/books/v1/volumes?q=' + encoded + '&maxResults=5&printType=books', { signal: AbortSignal.timeout(10000) }),
+    fetch('https://www.googleapis.com/books/v1/volumes?q=' + encodeURIComponent(topic + ' ' + course) + '&maxResults=5&printType=books', { signal: AbortSignal.timeout(10000) }),
     ...(healthTrack ? [fetch('https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=' + encoded + '&retmax=8&retmode=json', { signal: AbortSignal.timeout(12000) })] : [])
   ];
   const settled = await Promise.allSettled(requests);
@@ -159,8 +159,26 @@ app.post('/api/research/search', researchLimiter, async (req, res) => {
   } else errors.push('Google Books indisponível');
   if (healthTrack && settled[3]?.status === 'fulfilled' && settled[3].value.ok) {
     const data = await settled[3].value.json();
-    for (const pmid of data.esearchresult?.idlist || []) {
-      results.push({ title: 'Registro PubMed PMID ' + pmid, snippet: 'Artigo indexado na base biomédica PubMed. Consulte o registro para autores, resumo, periódico e disponibilidade do texto completo.', url: 'https://pubmed.ncbi.nlm.nih.gov/' + pmid + '/', source: 'PubMed / NCBI', year: null, kind: 'academic' });
+    const pubmedIds = (data.esearchresult?.idlist || []).slice(0, 8);
+    if (pubmedIds.length) {
+      try {
+        const summaryResponse = await fetch('https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&id=' + pubmedIds.join(',') + '&retmode=json', { signal: AbortSignal.timeout(10000) });
+        if (summaryResponse.ok) {
+          const summary = await summaryResponse.json();
+          for (const pmid of pubmedIds) {
+            const item = summary.result?.[pmid];
+            if (!item) continue;
+            const authors = (item.authors || []).slice(0, 3).map(person => person.name).join(', ');
+            const doi = item.articleids?.find(identifier => identifier.idtype === 'doi')?.value;
+            results.push({
+              title: item.title || 'Artigo indexado no PubMed',
+              snippet: [authors, item.fulljournalname || item.source, item.pubdate, doi ? 'DOI: ' + doi : ''].filter(Boolean).join(' · ') || 'Artigo científico indexado no PubMed.',
+              url: 'https://pubmed.ncbi.nlm.nih.gov/' + pmid + '/',
+              source: 'PubMed / NCBI', year: Number(String(item.pubdate || '').match(/\\d{4}/)?.[0]) || null, kind: 'academic'
+            });
+          }
+        }
+      } catch { errors.push('Metadados PubMed indisponíveis'); }
     }
   } else if (healthTrack) errors.push('PubMed indisponível');
 
