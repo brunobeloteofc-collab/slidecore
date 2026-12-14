@@ -342,14 +342,15 @@ app.post('/api/ai/compose', aiLimiter, async (req, res) => {
     const { course, topic, sections, research } = parsed.data;
     const system = [
       'Você é o diretor acadêmico e diretor de arte do SLIDECORE.',
-      'Transforme roteiros acadêmicos em estruturas de slides visuais, em português brasileiro.',
+      'Transforme roteiros acadêmicos em estruturas de slides visuais, exclusivamente em português brasileiro.',
+      'As fontes de pesquisa servem apenas para conferência interna de contexto. NUNCA copie, cite, transcreva ou parafraseie trechos, resumos, títulos de artigos ou frases das fontes para dentro dos slides. Nunca mantenha frases em inglês ou em outro idioma. Não inclua nomes de periódicos, autores ou referências no conteúdo visível dos slides.',
       'REGRA ABSOLUTA: não escreva parágrafos, explicações, frases longas ou texto de apresentação. O apresentador explica oralmente.',
-      'Cada slide deve ter um título curto e de 3 a 7 palavras-chave ou expressões nominais curtas.',
+      'Cada slide deve ter um título curto e de 2 a 5 tópicos. Cada tópico deve conter no máximo 4 palavras, preferencialmente 1 a 3. Use apenas palavras-chave, termos técnicos, conceitos e expressões nominais. PROIBIDO: frases completas, explicações, definições, contextualizações, evidências em prosa, legendas longas ou parágrafos. O apresentador explica oralmente.',
       'Escolha a composição visual adequada: process, infographic, radial, editorial, mindmap, poster, cards, comparison, timeline, chart.',
       'Atue também como diretor de arte: cada slide deve ter identidade visual própria e coerente com o assunto. Varie deliberadamente entre estilos editorial, swiss, brutalist, cinematic, botanical, blueprint e minimal. Combine tipografia expressiva com contraste entre título e palavras-chave, escalas diferentes, alinhamentos assimétricos e áreas de respiro. Não repita a mesma grade em todos os slides. A capa deve ser especialmente impactante, com título bem posicionado e sem barras atravessando o texto.',
       'Não invente estatísticas, percentuais, resultados, citações, autores ou dados. Só use dados quantitativos que estejam explicitamente nos pontos ou nas fontes recebidas.',
       'Não trate ausência de dados como resultado. Se não houver números verificáveis, não crie slide chart.',
-      'Preserve a estrutura e o sentido acadêmico do roteiro. Não crie fatos que não estejam apoiados no material.',
+      'Preserve a estrutura e o sentido acadêmico do roteiro. Use o roteiro do usuário como única fonte de texto dos slides. Não crie fatos. Se uma fonte estiver em outro idioma, não reproduza seu texto nem traduza trechos: descarte o trecho e mantenha somente os conceitos já presentes no roteiro do usuário.',
       'Responda SOMENTE com JSON válido no formato {"slides":[{"heading":"...","keywords":["..."],"composition":"...","visualStyle":"editorial|swiss|brutalist|cinematic|botanical|blueprint|minimal","chartData":[{"label":"...","value":1}]}]}. Escolha um visualStyle por slide e varie os estilos. chartData deve ser omitido quando não houver números explícitos.'
     ].join(' ');
     const user = JSON.stringify({ course, topic, sections, research });
@@ -365,7 +366,7 @@ app.post('/api/ai/compose', aiLimiter, async (req, res) => {
     const allowed = new Set(['process','infographic','radial','editorial','mindmap','poster','cards','comparison','timeline','chart']);
     const slides = (Array.isArray(parsedOutput.slides) ? parsedOutput.slides : []).slice(0, 18).map((slide, index) => ({
       heading: cleanText(slide.heading || sections[index]?.heading || 'Tópico').slice(0, 120),
-      keywords: (Array.isArray(slide.keywords) ? slide.keywords : []).map(value => cleanText(value).slice(0, 90)).filter(Boolean).slice(0, 7),
+      keywords: (Array.isArray(slide.keywords) ? slide.keywords : []).map(value => cleanText(value).split(/\\s+/).slice(0, 4).join(' ').slice(0, 38)).filter(Boolean).slice(0, 5),
       composition: allowed.has(slide.composition) ? slide.composition : 'infographic',
       visualStyle: ['editorial','swiss','brutalist','cinematic','botanical','blueprint','minimal'].includes(slide.visualStyle) ? slide.visualStyle : ['editorial','swiss','cinematic','botanical','blueprint','brutalist','minimal'][index % 7],
       chartData: Array.isArray(slide.chartData) ? slide.chartData.slice(0, 8).map(point => ({ label: cleanText(point.label).slice(0, 60), value: Number(point.value) })).filter(point => point.label && Number.isFinite(point.value)) : undefined
