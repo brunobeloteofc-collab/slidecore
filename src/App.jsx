@@ -161,7 +161,7 @@ function App() {
               <div className="window-bottom"><span><WandSparkles size={14}/> Composição adaptativa</span><span>16:9</span></div>
             </div>
             <div className="float-tag tag-bottom"><span className="tag-check"><Check size={12}/></span> Sua apresentação, seu estilo.</div>
-            <div className="mini-card"><div className="mini-card-icon"><FileDown size={17}/></div><div><b>Pronto para exportar</b><small>PowerPoint · PDF</small></div></div>
+            <div className="mini-card"><div className="mini-card-icon"><FileDown size={17}/></div><div><b>PowerPoint editável</b><small>PDF em desenvolvimento</small></div></div>
           </div>
         </section>
 
