@@ -370,7 +370,7 @@ function App() {
         <div className="field-label">01 <span>ÁREA DE CONHECIMENTO</span></div>
         <div className="select-wrap"><select value={course} onChange={e=>setCourse(e.target.value)}>{['Direito Penal','Processo Penal','Direito Constitucional','Direito Civil','Direito Administrativo','Teoria Geral do Direito','Outro curso'].map(x=><option key={x}>{x}</option>)}</select><ChevronRight size={17}/></div>
         <div className="field-label field-spaced">02 <span>QUAL É O TEMA DA APRESENTAÇÃO?</span></div>
-        <input className="topic-input" value={topic} onChange={e=>setTopic(e.target.value)} placeholder="Ex.: Dolo eventual e culpa consciente"/>{suggestedTopics.length > 0 && <div className="suggested-topics"><span>SUGESTÕES DE TEMA</span><div>{suggestedTopics.map(item=><button type="button" key={item} onClick={()=>setTopic(item)}>{item}</button>)}</div></div>
+        <input className="topic-input" value={topic} onChange={e=>setTopic(e.target.value)} placeholder="Ex.: Dolo eventual e culpa consciente"/>{suggestedTopics.length > 0 && <div className="suggested-topics"><span>SUGESTÕES DE TEMA</span><div>{suggestedTopics.map(item=><button type="button" key={item} onClick={()=>setTopic(item)}>{item}</button>)}</div></div>}
         <div className="field-label field-spaced">03 <span>COMO VAMOS TRABALHAR O CONTEÚDO?</span></div>
         <div className="mode-options">
           <button className={mode==='assistida'?'mode-card selected':'mode-card'} onClick={()=>setMode('assistida')}><span className="mode-icon"><Sparkles/></span><b>Criação assistida</b><small>Comece com o tema e receba uma estrutura editável para desenvolver.</small><span className="radio-dot"/></button>
