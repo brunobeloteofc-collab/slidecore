@@ -141,6 +141,11 @@ Se modo=assistida: pesquise antes de redigir. Use prioritariamente legislação 
 REGRA JURÍDICA: jamais invente artigos, súmulas, julgados, números de processos, doutrina, citações ou referências bibliográficas. Não atribua entendimento a tribunais sem fonte. Distinga lei vigente, entendimento jurisprudencial e explicação didática.
 Cada slide deve ter título objetivo e corpo com no máximo 65 palavras. Varie os layouts quando fizer sentido. Não inclua markdown nem texto fora do JSON.`;
 
+  const legalArea = /direito|processo|jurídic/i.test(course);
+  const allowedDomains = legalArea
+    ? ['planalto.gov.br', 'gov.br', 'jus.br', 'camara.leg.br', 'senado.leg.br']
+    : ['gov.br', 'edu.br', 'scielo.br', 'scielo.org', 'nature.com', 'who.int', 'unesco.org', 'oecd.org'];
+
   try {
     const response = await fetch('https://api.openai.com/v1/responses', {
       method: 'POST',
@@ -156,7 +161,7 @@ Cada slide deve ter título objetivo e corpo com no máximo 65 palavras. Varie o
           tools: [{
             type: 'web_search',
             search_context_size: 'medium',
-            filters: { allowed_domains: ['planalto.gov.br', 'gov.br', 'stf.jus.br', 'stj.jus.br', 'cnj.jus.br', 'camara.leg.br', 'senado.leg.br', 'tjsp.jus.br', 'tst.jus.br'] }
+            filters: { allowed_domains: allowedDomains }
           }],
           tool_choice: 'auto',
           include: ['web_search_call.action.sources']
