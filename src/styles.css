@@ -615,3 +615,8 @@
  .slide-canvas .canvas-title{letter-spacing:-.04em;padding:2px 1px}
  .slide-canvas .canvas-watermark,.slide-canvas .canvas-footer{font-size:6px}
 }
+
+/* Direct editing feedback */
+.slide-canvas .canvas-title:focus,.slide-canvas .rich-body:focus{outline:1px dashed rgba(91,205,255,.8);outline-offset:4px}
+.slide-canvas .canvas-title:hover,.slide-canvas .rich-body:hover{outline:1px dashed rgba(91,205,255,.28);outline-offset:3px}
+.slide-canvas .canvas-title,.slide-canvas .rich-body{touch-action:pan-y}
