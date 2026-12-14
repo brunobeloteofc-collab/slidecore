@@ -69,7 +69,7 @@ O Vite encaminha as chamadas `/api` para a API local na porta 3000.
 
 Há rascunhos de Política de Privacidade (LGPD) e Termos de Uso em `docs/`. Eles contêm campos pendentes e precisam de revisão jurídica e preenchimento dos dados do controlador antes de qualquer publicação.\n\n## Configuração de produção
 
-O arquivo `render.yaml` descreve um serviço web Node e um banco PostgreSQL. A sincronização inicial do Blueprint ainda não foi aplicada. A instância Postgres selecionada é paga; o Render informou que o workspace precisa ter uma forma de pagamento cadastrada para planejar esse recurso.
+O arquivo `render.yaml` descreve um serviço web Node e um banco PostgreSQL. O serviço web e o PostgreSQL estão configurados no plano gratuito (`plan: free`). A sincronização inicial do Blueprint ainda não foi aplicada. Atenção: o serviço web gratuito entra em suspensão após 15 minutos sem tráfego e pode levar cerca de um minuto para voltar. O PostgreSQL gratuito tem limite de 1 GB, não oferece backups e expira 30 dias após a criação; portanto, é adequado para testes e validação, não para guardar dados permanentes.
 
 Configure os segredos no Render Dashboard:
 - `OPENAI_API_KEY`: chave da plataforma OpenAI, necessária para ativar a geração assistida.
@@ -82,7 +82,7 @@ Nunca coloque segredos em commits ou no frontend.
 
 - O banco, a API e a autenticação estão implementados no código, mas dependem do deploy e da configuração de ambiente para funcionar em produção.
 - A conta usa senha e token JWT; verificação de e-mail, recuperação de senha e login Google ainda não foram implementados.
-- A IA de texto e imagem depende de uma chave API própria e de faturamento habilitado na plataforma correspondente.
+- A IA de texto e imagem depende de uma chave API própria e de faturamento habilitado na plataforma correspondente. Manter o Render no plano gratuito não elimina eventuais custos de uso da API OpenAI nem excedentes de banda/pipeline.
 - A geração de imagens por IA e a biblioteca completa de modelos visuais ainda estão em desenvolvimento.
 - O rascunho anônimo fica no navegador. A sincronização entre dispositivos exige login.
 - Ainda são necessários testes funcionais de ponta a ponta e conferência visual dos arquivos exportados.
