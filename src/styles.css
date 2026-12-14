@@ -40,3 +40,10 @@
  .slide-canvas{min-height:310px}
  .properties-panel{margin:12px;display:grid}
 }
+
+
+.suggested-topics{margin-top:11px}
+.suggested-topics>span{font-size:8px;letter-spacing:1.5px;color:#7189a8;font-weight:700}
+.suggested-topics>div{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.suggested-topics button{border:1px solid rgba(117,177,221,.2);border-radius:999px;padding:7px 10px;background:rgba(30,63,101,.45);color:#a9c4df;font-size:10px;transition:.2s}
+.suggested-topics button:hover{border-color:#4fcce8;color:#eaf8ff;background:rgba(45,130,169,.2)}
