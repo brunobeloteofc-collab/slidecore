@@ -83,6 +83,84 @@ function requireAuth(req, res, next) {
   }
 }
 
+const aiLimiter = rateLimit({ windowMs: 60 * 1000, limit: 4, standardHeaders: 'draft-8', legacyHeaders: false });
+const aiRequestSchema = z.object({
+  course: z.string().trim().min(2).max(100),
+  topic: z.string().trim().min(2).max(200),
+  mode: z.enum(['assistida', 'meu-conteudo']),
+  content: z.string().max(20000).optional().default(''),
+  slideCount: z.number().int().min(4).max(12).default(7)
+});
+const aiOutputSchema = {
+  type: 'object',
+  properties: {
+    title: { type: 'string' },
+    slides: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          label: { type: 'string' },
+          title: { type: 'string' },
+          body: { type: 'string' },
+          type: { type: 'string', enum: ['cover', 'content', 'cards', 'quote', 'timeline', 'comparison'] }
+        },
+        required: ['label', 'title', 'body', 'type'],
+        additionalProperties: false
+      }
+    }
+  },
+  required: ['title', 'slides'],
+  additionalProperties: false
+};
+
+app.post('/api/ai/structure', aiLimiter, async (req, res) => {
+  const parsed = aiRequestSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'Informe curso, tema e conteúdo dentro dos limites permitidos.' });
+  if (!process.env.OPENAI_API_KEY) return res.status(503).json({ error: 'A assistência por IA ainda não foi configurada neste ambiente.' });
+  const { course, topic, mode, content, slideCount } = parsed.data;
+  if (mode === 'meu-conteudo' && !content.trim()) return res.status(400).json({ error: 'Cole seu conteúdo antes de solicitar a organização.' });
+
+  const instructions = `Você é o assistente acadêmico do SlideCore. Responda em português brasileiro e produza uma estrutura clara de apresentação com exatamente ${slideCount} slides, incluindo capa e conclusão.
+Curso/área: ${course}. Tema: ${topic}. Modo: ${mode}.
+Se o modo for meu-conteudo, use o texto fornecido como fonte principal: reorganize, resuma e melhore a clareza sem acrescentar fatos externos. Preserve ressalvas e não altere o sentido.
+Se o modo for assistida, desenvolva uma sequência didática introdutória e indique conceitos centrais, sem fingir pesquisa bibliográfica.
+REGRA JURÍDICA: nunca invente artigos de lei, súmulas, julgados, números de processos, doutrina, citações ou referências. Não atribua entendimento a tribunais sem fonte verificável. Quando uma afirmação depender de legislação ou jurisprudência vigente, sinalize no texto do slide que a referência deve ser conferida em fonte oficial. Não crie citações bibliográficas.
+Cada slide deve ter um título objetivo e um corpo curto, próprio para projeção, com no máximo 65 palavras. Use tipos de layout variados quando fizer sentido. Não inclua markdown nem texto fora do JSON.`;
+
+  try {
+    const response = await fetch('https://api.openai.com/v1/responses', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + process.env.OPENAI_API_KEY, 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(60000),
+      body: JSON.stringify({
+        model: process.env.OPENAI_MODEL || 'gpt-6-luna',
+        instructions,
+        input: mode === 'meu-conteudo' ? content : 'Crie a apresentação solicitada com base no tema, área e instruções.' ,
+        text: { format: { type: 'json_schema', name: 'slidecore_presentation', strict: true, schema: aiOutputSchema } },
+        max_output_tokens: 3000
+      })
+    });
+    const result = await response.json();
+    if (!response.ok) {
+      console.error('OpenAI response error:', result?.error?.type || response.status);
+      return res.status(502).json({ error: 'O serviço de IA não conseguiu concluir a apresentação. Tente novamente.' });
+    }
+    const outputText = (result.output || []).flatMap(item => item.content || []).find(item => item.type === 'output_text')?.text;
+    if (!outputText) return res.status(502).json({ error: 'A IA retornou uma resposta vazia.' });
+    const presentation = JSON.parse(outputText);
+    const output = z.object({
+      title: z.string().min(1).max(200),
+      slides: z.array(slideSchema).min(4).max(12)
+    }).safeParse(presentation);
+    if (!output.success) return res.status(502).json({ error: 'A estrutura gerada não passou pela validação.' });
+    return res.json({ presentation: output.data, model: result.model || process.env.OPENAI_MODEL || 'gpt-6-luna' });
+  } catch (error) {
+    console.error('AI generation failed:', error?.name || 'unknown');
+    return res.status(504).json({ error: 'A geração demorou mais que o esperado. Tente novamente.' });
+  }
+});
+
 app.get('/api/health', async (_req, res) => {
   try {
     await prisma.$queryRaw`SELECT 1`;
