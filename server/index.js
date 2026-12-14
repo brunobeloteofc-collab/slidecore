@@ -83,6 +83,44 @@ function requireAuth(req, res, next) {
   }
 }
 
+
+const aiLimiter = rateLimit({ windowMs: 60 * 1000, limit: 5, standardHeaders: 'draft-8', legacyHeaders: false });
+const aiComposeSchema = z.object({
+  course: z.string().trim().min(2).max(100),
+  topic: z.string().trim().min(2).max(180),
+  sections: z.array(z.object({
+    heading: z.string().trim().min(1).max(120),
+    points: z.array(z.string().trim().min(1).max(260)).max(14)
+  })).min(1).max(18),
+  research: z.array(z.object({
+    title: z.string().max(240).optional(),
+    source: z.string().max(80).optional(),
+    year: z.number().nullable().optional(),
+    snippet: z.string().max(700).optional()
+  })).max(12).optional().default([])
+});
+const aiImageSchema = z.object({
+  prompt: z.string().trim().min(12).max(1800),
+  topic: z.string().trim().max(180).optional().default('')
+});
+const cloudflareConfigured = () => Boolean(process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_API_TOKEN);
+async function runCloudflareAI(model, input, timeout = 90000) {
+  if (!cloudflareConfigured()) throw Object.assign(new Error('A IA ainda não está configurada. Adicione CLOUDFLARE_ACCOUNT_ID e CLOUDFLARE_API_TOKEN nas variáveis do Render.'), { status: 503 });
+  const endpoint = 'https://api.cloudflare.com/client/v4/accounts/' + encodeURIComponent(process.env.CLOUDFLARE_ACCOUNT_ID) + '/ai/run/' + model;
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + process.env.CLOUDFLARE_API_TOKEN, 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+    signal: AbortSignal.timeout(timeout)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || data.success === false) {
+    console.error('Cloudflare Workers AI:', response.status, JSON.stringify(data.errors || []).slice(0, 500));
+    throw Object.assign(new Error(response.status === 429 ? 'Limite gratuito diário da IA atingido. Tente novamente após a renovação da cota.' : 'O serviço de IA está temporariamente indisponível.'), { status: response.status === 429 ? 429 : 502 });
+  }
+  return data.result || data;
+}
+
 const researchLimiter = rateLimit({ windowMs: 60 * 1000, limit: 12, standardHeaders: 'draft-8', legacyHeaders: false });
 const researchSchema = z.object({
   course: z.string().trim().min(2).max(100),
@@ -283,6 +321,78 @@ app.get('/api/research/images', researchLimiter, async (req, res) => {
   } catch (error) {
     console.error('SlideCore image search:', error?.message || error);
     res.status(502).json({ error: 'A pesquisa de imagens está temporariamente indisponível.' });
+  }
+});
+
+
+app.get('/api/ai/status', (_req, res) => {
+  res.json({
+    available: cloudflareConfigured(),
+    provider: 'Cloudflare Workers AI',
+    textModel: '@cf/google/gemma-4-26b-a4b-it',
+    imageModel: '@cf/black-forest-labs/flux-1-schnell',
+    freeQuota: '10.000 neurônios por dia no plano gratuito Workers AI; limites e disponibilidade sujeitos às regras da Cloudflare.'
+  });
+});
+
+app.post('/api/ai/compose', aiLimiter, async (req, res) => {
+  const parsed = aiComposeSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'Envie tema, curso e seções válidas para a composição inteligente.' });
+  try {
+    const { course, topic, sections, research } = parsed.data;
+    const system = [
+      'Você é o diretor acadêmico e diretor de arte do SLIDECORE.',
+      'Transforme roteiros acadêmicos em estruturas de slides visuais, em português brasileiro.',
+      'REGRA ABSOLUTA: não escreva parágrafos, explicações, frases longas ou texto de apresentação. O apresentador explica oralmente.',
+      'Cada slide deve ter um título curto e de 3 a 7 palavras-chave ou expressões nominais curtas.',
+      'Escolha a composição visual adequada: process, infographic, radial, editorial, mindmap, poster, cards, comparison, timeline, chart.',
+      'Não invente estatísticas, percentuais, resultados, citações, autores ou dados. Só use dados quantitativos que estejam explicitamente nos pontos ou nas fontes recebidas.',
+      'Não trate ausência de dados como resultado. Se não houver números verificáveis, não crie slide chart.',
+      'Preserve a estrutura e o sentido acadêmico do roteiro. Não crie fatos que não estejam apoiados no material.',
+      'Responda SOMENTE com JSON válido no formato {"slides":[{"heading":"...","keywords":["..."],"composition":"...","chartData":[{"label":"...","value":1}]}]}. chartData deve ser omitido quando não houver números explícitos.'
+    ].join(' ');
+    const user = JSON.stringify({ course, topic, sections, research });
+    const result = await runCloudflareAI('@cf/google/gemma-4-26b-a4b-it', {
+      messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
+      max_tokens: 3600,
+      temperature: 0.25
+    });
+    const raw = String(result.response || result.choices?.[0]?.message?.content || '');
+    const jsonText = raw.match(/\{[\s\S]*\}/)?.[0];
+    if (!jsonText) throw new Error('A IA não retornou uma estrutura válida.');
+    const parsedOutput = JSON.parse(jsonText);
+    const allowed = new Set(['process','infographic','radial','editorial','mindmap','poster','cards','comparison','timeline','chart']);
+    const slides = (Array.isArray(parsedOutput.slides) ? parsedOutput.slides : []).slice(0, 18).map((slide, index) => ({
+      heading: cleanText(slide.heading || sections[index]?.heading || 'Tópico').slice(0, 120),
+      keywords: (Array.isArray(slide.keywords) ? slide.keywords : []).map(value => cleanText(value).slice(0, 90)).filter(Boolean).slice(0, 7),
+      composition: allowed.has(slide.composition) ? slide.composition : 'infographic',
+      chartData: Array.isArray(slide.chartData) ? slide.chartData.slice(0, 8).map(point => ({ label: cleanText(point.label).slice(0, 60), value: Number(point.value) })).filter(point => point.label && Number.isFinite(point.value)) : undefined
+    })).filter(slide => slide.heading && slide.keywords.length);
+    if (!slides.length) throw new Error('A IA não conseguiu estruturar os tópicos deste arquivo.');
+    res.json({ slides, model: '@cf/google/gemma-4-26b-a4b-it', provider: 'Cloudflare Workers AI' });
+  } catch (error) {
+    console.error('SlideCore AI compose:', error?.message || error);
+    res.status(error.status || 502).json({ error: error.message || 'Não foi possível compor os slides com IA.' });
+  }
+});
+
+app.post('/api/ai/image', aiLimiter, async (req, res) => {
+  const parsed = aiImageSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'Descreva a ilustração com pelo menos 12 caracteres.' });
+  try {
+    const prompt = [
+      'Create a high-quality academic presentation illustration, landscape 16:9 composition.',
+      'Visual subject: ' + parsed.data.prompt,
+      parsed.data.topic ? 'Academic context: ' + parsed.data.topic : '',
+      'Art direction: sophisticated editorial scientific visualization, clear focal subject, precise visual hierarchy, elegant lighting, clean background, premium university presentation aesthetic.',
+      'No text, no letters, no labels, no logos, no watermark, no charts with invented data.'
+    ].filter(Boolean).join(' ');
+    const result = await runCloudflareAI('@cf/black-forest-labs/flux-1-schnell', { prompt, steps: 4 }, 120000);
+    if (!result.image) throw new Error('O gerador não retornou uma imagem.');
+    res.json({ image: 'data:image/jpeg;base64,' + result.image, provider: 'Cloudflare Workers AI', model: '@cf/black-forest-labs/flux-1-schnell' });
+  } catch (error) {
+    console.error('SlideCore AI image:', error?.message || error);
+    res.status(error.status || 502).json({ error: error.message || 'Não foi possível gerar a imagem.' });
   }
 });
 
