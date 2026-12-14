@@ -164,7 +164,8 @@ app.post('/api/research/search', researchLimiter, async (req, res) => {
     }
   } else if (healthTrack) errors.push('PubMed indisponível');
 
-  const unique = [...new Map(results.filter(item => item.url).map(item => [item.url, item])).values()].slice(0, 12);
+  const uniqueItems = [...new Map(results.filter(item => item.url).map(item => [item.url, item])).values()];
+  const unique = [...uniqueItems.filter(item => item.kind === 'academic').slice(0, 7), ...uniqueItems.filter(item => item.kind === 'book').slice(0, 4), ...uniqueItems.filter(item => item.kind !== 'academic' && item.kind !== 'book')].slice(0, 16);
   const siteSearch = (title, domain, label = 'Fonte institucional') => ({
     title, url: 'https://www.google.com/search?q=' + encodeURIComponent('site:' + domain + ' ' + topic),
     source: label, kind: 'official'
