@@ -63,7 +63,7 @@ O Vite encaminha as chamadas `/api` para a API local na porta 3000.
 - Exportação PowerPoint (.pptx) e PDF.
 - Cadastro e login por e-mail/senha, exclusão de conta e exclusão de projetos em nuvem.
 - API de projetos na nuvem com isolamento por usuário.
-- Pipeline GitHub Actions para validar o build.
+- Pipeline GitHub Actions com auditoria de dependências, migrações PostgreSQL, teste de integração da API e build de produção.
 
 ## Documentos legais em revisão
 
