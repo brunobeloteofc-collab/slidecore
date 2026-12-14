@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import pptxgen from 'pptxgenjs';
+import { jsPDF } from 'jspdf';
 import { ArrowRight, Sparkles, Layers3, Presentation, ShieldCheck, WandSparkles, FileDown, Plus, X, Check, ChevronRight, Scale, BookOpen, Gavel, Landmark, Search, Menu, Download, LayoutTemplate, Clock3, Zap } from 'lucide-react';
 
 const subjects = [
@@ -19,11 +20,20 @@ function App() {
   const [mode, setMode] = useState('assistida');
   const [topic, setTopic] = useState('');
   const [course, setCourse] = useState('Direito Penal');
-  const [slides, setSlides] = useState(initialSlides);
+  const [slides, setSlides] = useState(() => { try { const saved = localStorage.getItem('slidecore-project-v1'); return saved ? JSON.parse(saved).slides || initialSlides : initialSlides; } catch { return initialSlides; } });
   const [active, setActive] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const [notice, setNotice] = useState('');
   const [content, setContent] = useState('');
+  const [projectName, setProjectName] = useState(() => { try { return JSON.parse(localStorage.getItem('slidecore-project-v1') || '{}').projectName || 'Minha apresentação'; } catch { return 'Minha apresentação'; } });
+  const [accent, setAccent] = useState(() => { try { return JSON.parse(localStorage.getItem('slidecore-project-v1') || '{}').accent || '42D9F5'; } catch { return '42D9F5'; } });
+  const [savedAt, setSavedAt] = useState('');
+  useEffect(() => {
+    try {
+      localStorage.setItem('slidecore-project-v1', JSON.stringify({ slides, course, topic, projectName, accent, updatedAt: new Date().toISOString() }));
+      setSavedAt(new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
+    } catch (error) { console.warn('Não foi possível salvar o rascunho local.', error); }
+  }, [slides, course, topic, projectName, accent]);
 
   const current = slides[active] || slides[0];
   const progress = useMemo(() => Math.round(((active + 1) / Math.max(slides.length, 1)) * 100), [active, slides.length]);
@@ -35,6 +45,7 @@ function App() {
   }
   function generate() {
     const title = topic.trim() || 'Fundamentos do Direito';
+    setProjectName(title);
     setSlides([
       { label: 'Capa', title: title.toUpperCase(), body: course + '  /  APRESENTAÇÃO ACADÊMICA', type: 'cover' },
       { label: 'Introdução', title: 'Contextualização', body: content.trim() || 'Apresente aqui o contexto, a relevância e os conceitos essenciais do tema. O conteúdo poderá ser refinado no editor.', type: 'content' },
@@ -56,6 +67,30 @@ function App() {
     const next = slides.filter((_, i) => i !== active);
     setSlides(next); setActive(Math.max(0, active - 1));
   }
+  function exportPDF() {
+    const pdf = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
+    const pageW = pdf.internal.pageSize.getWidth();
+    const pageH = pdf.internal.pageSize.getHeight();
+    slides.forEach((slide, index) => {
+      if (index) pdf.addPage();
+      pdf.setFillColor(7, 18, 37); pdf.rect(0, 0, pageW, pageH, 'F');
+      pdf.setFillColor(66, 217, 245); pdf.rect(0, 0, 10, pageH, 'F');
+      pdf.setTextColor(105, 221, 242); pdf.setFont('helvetica', 'bold'); pdf.setFontSize(10);
+      pdf.text(course.toUpperCase() + '  /  ' + String(index + 1).padStart(2, '0'), 52, 54);
+      pdf.setTextColor(243, 247, 255); pdf.setFontSize(30);
+      pdf.text(pdf.splitTextToSize(slide.title || '', pageW - 110), 52, 145);
+      pdf.setDrawColor(66, 217, 245); pdf.setLineWidth(2); pdf.line(52, 190, 104, 190);
+      pdf.setTextColor(195, 209, 229); pdf.setFont('helvetica', 'normal'); pdf.setFontSize(18);
+      pdf.text(pdf.splitTextToSize(slide.body || '', pageW - 120), 52, 235);
+      pdf.setTextColor(129, 152, 184); pdf.setFontSize(8);
+      pdf.text('SLIDECORE  |  BY BRUNO BELOTE', 52, pageH - 28);
+      pdf.text(String(index + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0'), pageW - 95, pageH - 28);
+    });
+    pdf.save('slidecore-apresentacao.pdf');
+    setNotice('PDF exportado. Revise fontes e diagramação antes de apresentar.');
+  }
+  function chooseLayout(type) { updateSlide('type', type); }
+
   async function exportPowerPoint() {
     const pptx = new pptxgen();
     pptx.layout = 'LAYOUT_WIDE';
@@ -208,14 +243,14 @@ function App() {
     </main>}
 
     {screen === 'editor' && <main className="editor-shell">
-      <div className="editor-top"><button className="brand compact" onClick={()=>setScreen('home')}><span className="brand-mark"><Layers3 size={18}/></span><span className="brand-word">slidecore<span className="brand-dot">.</span><small>BY BRUNO BELOTE</small></span></button><div className="editor-doc"><span className="save-indicator"/> Rascunho da apresentação</div><div className="editor-actions"><button className="ghost-btn" onClick={()=>setScreen('create')}>Configurações</button><button className="primary-btn small-btn" onClick={exportPowerPoint}><Download size={15}/> Exportar PowerPoint</button></div></div>
+      <div className="editor-top"><button className="brand compact" onClick={()=>setScreen('home')}><span className="brand-mark"><Layers3 size={18}/></span><span className="brand-word">slidecore<span className="brand-dot">.</span><small>BY BRUNO BELOTE</small></span></button><div className="editor-doc"><span className="save-indicator"/> {projectName} <small>{savedAt ? 'Salvo neste dispositivo às ' + savedAt : 'Salvando...'}</small></div><div className="editor-actions"><button className="ghost-btn" onClick={()=>setScreen('create')}>Configurações</button><button className="ghost-btn" onClick={exportPDF}><FileDown size={15}/> PDF</button><button className="primary-btn small-btn" onClick={exportPowerPoint}><Download size={15}/> PowerPoint</button></div></div>
       <div className="editor-layout">
         <aside className="slide-sidebar"><div className="sidebar-title">SLIDES <span>{slides.length}</span></div>{slides.map((s,i)=><button key={i} onClick={()=>setActive(i)} className={active===i?'slide-thumb active':'slide-thumb'}><span className="thumb-number">{String(i+1).padStart(2,'0')}</span><div className="thumb-preview"><b>{s.title}</b><i/><i/></div><small>{s.label}</small></button>)}<button className="add-slide" onClick={addSlide}><Plus size={15}/> Adicionar slide</button></aside>
         <section className="canvas-area"><div className="canvas-toolbar"><span><span className="live-dot"/> EDITOR DE APRESENTAÇÃO</span><span>FORMATO 16:9 · {progress}% DA SEQUÊNCIA</span></div>
-          <div className="slide-canvas"><div className="canvas-decoration"/><div className="canvas-content"><div className="canvas-kicker">{course.toUpperCase()} <span>•</span> {String(active+1).padStart(2,'0')}</div><textarea aria-label="Título do slide" className="canvas-title" value={current?.title || ''} onChange={e=>updateSlide('title',e.target.value)} rows={2}/><div className="canvas-line"/><textarea aria-label="Texto do slide" className="canvas-body" value={current?.body || ''} onChange={e=>updateSlide('body',e.target.value)} rows={4}/><div className="canvas-footer"><span>SLIDECORE · BY BRUNO BELOTE</span><span>{String(active+1).padStart(2,'0')} / {String(slides.length).padStart(2,'0')}</span></div></div></div>
+          <div className={'slide-canvas layout-' + (current?.type || 'content')} style={{ '--slide-accent': '#' + accent }}><div className="canvas-decoration"/><div className="canvas-content"><div className="canvas-kicker">{course.toUpperCase()} <span>•</span> {String(active+1).padStart(2,'0')}</div><textarea aria-label="Título do slide" className="canvas-title" value={current?.title || ''} onChange={e=>updateSlide('title',e.target.value)} rows={2}/><div className="canvas-line"/><textarea aria-label="Texto do slide" className="canvas-body" value={current?.body || ''} onChange={e=>updateSlide('body',e.target.value)} rows={4}/><div className="canvas-footer"><span>SLIDECORE · BY BRUNO BELOTE</span><span>{String(active+1).padStart(2,'0')} / {String(slides.length).padStart(2,'0')}</span></div></div></div>
           <div className="canvas-nav"><button className="ghost-btn" disabled={active===0} onClick={()=>setActive(active-1)}>Anterior</button><span>{active+1} de {slides.length}</span><button className="ghost-btn" disabled={active===slides.length-1} onClick={()=>setActive(active+1)}>Próximo <ArrowRight size={14}/></button></div>
         </section>
-        <aside className="properties-panel"><div className="sidebar-title">PROPRIEDADES</div><div className="property-group"><label>Identificação</label><input value={current?.label || ''} onChange={e=>updateSlide('label',e.target.value)}/></div><div className="property-group"><label>Composição visual</label><div className="layout-choice"><span className="layout-swatch selected"/><span className="layout-swatch"/><span className="layout-swatch"/></div><small>Mais layouts em breve</small></div><div className="property-group"><label>Ordem do slide</label><div className="order-control"><button disabled={active===0} onClick={()=>{const n=[...slides];[n[active-1],n[active]]=[n[active],n[active-1]];setSlides(n);setActive(active-1)}}>↑</button><span>{active+1}</span><button disabled={active===slides.length-1} onClick={()=>{const n=[...slides];[n[active+1],n[active]]=[n[active],n[active+1]];setSlides(n);setActive(active+1)}}>↓</button></div></div><button className="delete-slide" onClick={removeSlide}><X size={14}/> Excluir slide</button></aside>
+        <aside className="properties-panel"><div className="sidebar-title">PROPRIEDADES</div><div className="property-group"><label>Nome do projeto</label><input value={projectName} onChange={e=>setProjectName(e.target.value)}/></div><div className="property-group"><label>Identificação do slide</label><input value={current?.label || ''} onChange={e=>updateSlide('label',e.target.value)}/></div><div className="property-group"><label>Composição visual</label><div className="layout-choice"><button aria-label="Layout capa" title="Capa" className={'layout-swatch ' + (current?.type==='cover'?'selected':'')} onClick={()=>chooseLayout('cover')}/><button aria-label="Layout conteúdo" title="Conteúdo" className={'layout-swatch ' + (current?.type==='content'?'selected':'')} onClick={()=>chooseLayout('content')}/><button aria-label="Layout destaque" title="Destaque" className={'layout-swatch ' + (current?.type==='cards'?'selected':'')} onClick={()=>chooseLayout('cards')}/></div><small>Escolha a composição deste slide</small></div><div className="property-group"><label>Cor de destaque</label><div className="accent-options">{['42D9F5','6D8CFF','C084FC','F59E0B','4ADE80'].map(c=><button key={c} aria-label={'Cor '+c} title={'#'+c} style={{background:'#'+c}} className={accent===c?'accent-selected':''} onClick={()=>setAccent(c)}/>)}</div></div><div className="property-group"><label>Ordem do slide</label><div className="order-control"><button disabled={active===0} onClick={()=>{const n=[...slides];[n[active-1],n[active]]=[n[active],n[active-1]];setSlides(n);setActive(active-1)}}>↑</button><span>{active+1}</span><button disabled={active===slides.length-1} onClick={()=>{const n=[...slides];[n[active+1],n[active]]=[n[active],n[active+1]];setSlides(n);setActive(active+1)}}>↓</button></div></div><button className="delete-slide" onClick={removeSlide}><X size={14}/> Excluir slide</button></aside>
       </div>
     </main>}
     {notice && <div className="toast" role="status">{notice}<button onClick={()=>setNotice('')}><X size={15}/></button></div>}
