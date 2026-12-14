@@ -165,6 +165,21 @@ function App() {
   }, []);
 
   const current = slides[active] || slides[0];
+  // Keep the live text selection while the user interacts with toolbar controls.
+  useEffect(() => {
+    const capture = () => {
+      const selection = window.getSelection();
+      if (!selection || !selection.rangeCount || selection.isCollapsed) return;
+      const range = selection.getRangeAt(0);
+      const node = range.commonAncestorContainer.nodeType === 1 ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement;
+      const editor = node?.closest?.('[contenteditable="true"]');
+      if (!editor || !editor.closest('.slide-canvas')) return;
+      selectionEditorRef.current = editor;
+      selectionRange.current = { range: range.cloneRange(), slideIndex: active };
+    };
+    document.addEventListener('selectionchange', capture);
+    return () => document.removeEventListener('selectionchange', capture);
+  }, [active]);
   useEffect(() => {
     const box=titleBoxRef.current; if(!box) return;
     const canvas=box.closest('.slide-canvas'); if(!canvas) return;
@@ -643,11 +658,18 @@ function App() {
   function restoreTextSelection() {
     const editor = selectionEditorRef.current;
     const selection = window.getSelection();
-    if (!editor || !editor.isConnected || !selection || !selectionRange.current || selectionRange.current.slideIndex !== active) return false;
-    editor.focus();
-    selection.removeAllRanges();
-    selection.addRange(selectionRange.current.range);
-    return true;
+    const saved = selectionRange.current;
+    if (!editor || !editor.isConnected || !selection || !saved || saved.slideIndex !== active || !saved.range) return false;
+    try {
+      editor.focus({ preventScroll: true });
+      selection.removeAllRanges();
+      selection.addRange(saved.range);
+      return !selection.getRangeAt(0).collapsed;
+    } catch {
+      selectionRange.current = null;
+      selectionEditorRef.current = null;
+      return false;
+    }
   }
   function commitContentEditable(editor, html) {
     const nodeIndex = editor?.dataset?.nodeIndex;
