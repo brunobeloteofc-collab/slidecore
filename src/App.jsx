@@ -104,7 +104,7 @@ function App() {
             label: 'Ponto ' + (i + 1),
             title: String(item.title || '').split(/[.!?;]/)[0].slice(0,48).toUpperCase(),
             body: [...points.map(p=>'• '+(p.length>145?p.slice(0,142)+'…':p)), item.year ? '• Ano: ' + item.year : '', '• Fonte: ' + item.source].filter(Boolean).join('\n'),
-            type: 'content',
+            type: ['cards','split','visual','quote','timeline','comparison'][i % 6],
             references: [{ title: item.title, url: item.url, source: item.source, year: item.year }]
           });
         });
@@ -125,7 +125,7 @@ function App() {
             label: 'Ponto '+(i+1),
             title: point.slice(0,44).toUpperCase(),
             body: '• '+point.slice(0,68),
-            type: 'content'
+            type: ['cards','split','visual','quote','timeline','comparison'][i % 6]
           })),
           { label: 'Síntese', title: 'SÍNTESE FINAL', body: 'Retome os pontos centrais e destaque a relação entre os conceitos estudados.', type: 'quote' }
         ];
@@ -294,8 +294,8 @@ function App() {
       pdf.setFillColor(66, 217, 245); pdf.rect(0, 0, 10, pageH, 'F');
       pdf.setTextColor(105, 221, 242); pdf.setFont('helvetica', 'bold'); pdf.setFontSize(10);
       pdf.text(course.toUpperCase() + '  /  ' + String(index + 1).padStart(2, '0'), 52, 54);
-      pdf.setTextColor(243, 247, 255);
-      pdf.setFont(type === 'quote' ? 'times' : 'helvetica', type === 'quote' ? 'italic' : 'bold');
+      pdf.setTextColor(parseInt(textColor.slice(1,3),16),parseInt(textColor.slice(3,5),16),parseInt(textColor.slice(5,7),16));
+      pdf.setFont(fontFamily === 'Georgia' || type === 'quote' ? 'times' : 'helvetica', type === 'quote' ? 'italic' : 'bold');
       pdf.setFontSize(cover ? 36 : type === 'quote' ? 24 : 25);
       const titleWidth = slide.image ? pageW - 330 : pageW - 110;
       pdf.text(pdf.splitTextToSize(slide.title || '', titleWidth), 52, cover ? 170 : 145);
@@ -376,7 +376,7 @@ function App() {
       });
       page.addText(slide.title || '', {
         x: 0.65, y: cover ? 1.65 : 1.35, w: slide.image ? 7.2 : 11.4, h: 1.65,
-        fontFace: type === 'quote' ? 'Georgia' : 'Aptos Display',
+        fontFace: type === 'quote' ? 'Georgia' : fontFamily,
         fontSize: cover ? 36 : type === 'quote' ? 24 : 25,
         bold: type !== 'quote', italic: type === 'quote',
         color: 'F3F7FF', breakLine: false, valign: 'mid', margin: 0.02, fit: 'shrink'
@@ -404,8 +404,8 @@ function App() {
       if (slide.image) page.addImage({ data: slide.image, x: 8.25, y: 1.55, w: 3.5, h: 3.5 });
       const bodyOptions = {
         fontFace: type === 'quote' ? 'Georgia' : 'Aptos',
-        fontSize: type === 'timeline' ? 14 : type === 'quote' ? 19 : 16,
-        italic: type === 'quote', color: 'C3D1E5',
+        fontSize: fontSize, fontFace: fontFamily,
+        italic: type === 'quote', color: textColor.replace('#',''),
         breakLine: false, valign: 'top', margin: 0.02, fit: 'shrink', paraSpaceAfterPt: 10
       };
       if (type === 'mindmap') {
