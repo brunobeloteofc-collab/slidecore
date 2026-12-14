@@ -35,7 +35,7 @@ function App() {
       localStorage.setItem('slidecore-project-v1', JSON.stringify({ slides, course, topic, projectName, accent, active, updatedAt: new Date().toISOString() }));
       setSavedAt(new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
     } catch (error) { console.warn('Não foi possível salvar o rascunho local.', error); }
-  }, [slides, course, topic, projectName, accent]);
+  }, [slides, course, topic, projectName, accent, active]);
 
   const current = slides[active] || slides[0];
   const progress = useMemo(() => Math.round(((active + 1) / Math.max(slides.length, 1)) * 100), [active, slides.length]);
@@ -50,7 +50,7 @@ function App() {
         setTopic(saved.topic || '');
         setProjectName(saved.projectName || 'Minha apresentação');
         setAccent(saved.accent || '42D9F5');
-        setActive(0);
+        setActive(Math.min(saved.active || 0, saved.slides.length - 1));
         setScreen('editor');
         return;
       }
