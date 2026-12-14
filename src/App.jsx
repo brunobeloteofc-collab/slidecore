@@ -216,23 +216,6 @@ async function extractOutlineFile(file) {
             references: related ? [{ title: related.title, url: related.url, source: related.source, year: related.year }] : []
           });
         });
-        const academicSources = sourceItems.filter(item => item.kind === 'academic');
-        const bookSources = sourceItems.filter(item => item.kind === 'book');
-        if (academicSources.length) nextSlides.push({
-          label: 'Artigos', title: 'ARTIGOS CIENTÍFICOS PARA CONSULTA',
-          body: academicSources.slice(0,5).map((item,i)=>(i+1)+'. '+item.title+'\n'+item.source+(item.year?' · '+item.year:'')+'\n'+item.url).join('\n\n'),
-          type: 'content'
-        });
-        if (bookSources.length) nextSlides.push({
-          label: 'Livros', title: 'LIVROS PARA APROFUNDAMENTO',
-          body: bookSources.slice(0,3).map((item,i)=>(i+1)+'. '+item.title+'\n'+item.source+(item.year?' · '+item.year:'')+'\n'+item.url).join('\n\n'),
-          type: 'content'
-        });
-        if (data.suggestedSearches?.length) nextSlides.push({
-          label: 'Fontes oficiais', title: 'NORMAS E FONTES INSTITUCIONAIS',
-          body: data.suggestedSearches.slice(0,8).map((item,i)=>(i+1)+'. '+item.title+'\n'+item.url).join('\n\n'),
-          type: 'content'
-        });
         nextSlides.push({ label: 'Síntese', title: 'SÍNTESE VISUAL', body: academicFlow.slice(0,6).map(item=>item[0].toUpperCase()).join(' · '), type: 'quote' });
         setNotice(data.notice + ' Os slides apresentam tópicos curtos; consulte as fontes originais para desenvolver a explicação oral.');
       } else {
