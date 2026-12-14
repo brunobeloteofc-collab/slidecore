@@ -38,6 +38,7 @@ function App() {
   const [cloudProjects, setCloudProjects] = useState([]);
   const [cloudProjectId, setCloudProjectId] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isGeneratingImage, setIsGeneratingImage] = useState(false);
   useEffect(() => {
     if (!authToken) { setAuthUser(null); return; }
     localStorage.setItem('slidecore-token', authToken);
@@ -183,6 +184,48 @@ function App() {
     setCloudProjects([]); setCloudProjectId(''); setAuthOpen(false);
     setNotice('Você saiu da sua conta. O rascunho local continua neste dispositivo.');
   }
+
+  function uploadSlideImage(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/') || file.size > 8 * 1024 * 1024) {
+      setNotice('Escolha uma imagem válida de até 8 MB.');
+      event.target.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const image = new Image();
+      image.onload = () => {
+        const scale = Math.min(1, 1200 / image.width, 800 / image.height);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(image.width * scale);
+        canvas.height = Math.round(image.height * scale);
+        canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+        updateSlide('image', canvas.toDataURL('image/jpeg', 0.74));
+        setNotice('Imagem adicionada ao slide.');
+        event.target.value = '';
+      };
+      image.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  }
+  async function generateSlideImage() {
+    setIsGeneratingImage(true);
+    try {
+      const prompt = [course, topic, current?.title, current?.body].filter(Boolean).join('. ').slice(0, 580);
+      const response = await fetch('/api/ai/image', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Não foi possível gerar a imagem.');
+      updateSlide('image', data.image);
+      setNotice('Ilustração criada e adicionada ao slide.');
+    } catch (error) { setNotice(error.message || 'Falha na geração da imagem.'); }
+    finally { setIsGeneratingImage(false); }
+  }
+  function removeSlideImage() { updateSlide('image', ''); }
 
   function exportProjectBackup() {
     const data = { format: 'slidecore-project', version: 1, projectName, course, topic, accent, slides, exportedAt: new Date().toISOString() };
@@ -392,10 +435,10 @@ function App() {
       <div className="editor-layout">
         <aside className="slide-sidebar"><div className="sidebar-title">SLIDES <span>{slides.length}</span></div>{slides.map((s,i)=><button key={i} onClick={()=>setActive(i)} className={active===i?'slide-thumb active':'slide-thumb'}><span className="thumb-number">{String(i+1).padStart(2,'0')}</span><div className="thumb-preview"><b>{s.title}</b><i/><i/></div><small>{s.label}</small></button>)}<button className="add-slide" onClick={addSlide}><Plus size={15}/> Adicionar slide</button><button className="add-slide duplicate-slide" onClick={duplicateSlide}><Layers3 size={14}/> Duplicar atual</button></aside>
         <section className="canvas-area"><div className="canvas-toolbar"><span><span className="live-dot"/> EDITOR DE APRESENTAÇÃO</span><span>FORMATO 16:9 · {progress}% DA SEQUÊNCIA</span></div>
-          <div className={'slide-canvas layout-' + (current?.type || 'content')} style={{ '--slide-accent': '#' + accent }}><div className="canvas-decoration"/><div className="canvas-content"><div className="canvas-kicker">{course.toUpperCase()} <span>•</span> {String(active+1).padStart(2,'0')}</div><textarea aria-label="Título do slide" className="canvas-title" value={current?.title || ''} onChange={e=>updateSlide('title',e.target.value)} rows={2}/><div className="canvas-line"/><textarea aria-label="Texto do slide" className="canvas-body" value={current?.body || ''} onChange={e=>updateSlide('body',e.target.value)} rows={4}/><div className="canvas-footer"><span>SLIDECORE · BY BRUNO BELOTE</span><span>{String(active+1).padStart(2,'0')} / {String(slides.length).padStart(2,'0')}</span></div></div></div>
+          <div className={'slide-canvas layout-' + (current?.type || 'content') + (current?.image ? ' has-image' : '')} style={{ '--slide-accent': '#' + accent }}><div className="canvas-decoration"/>{current?.image && <img className="slide-image" src={current.image} alt="Ilustração deste slide"/>}<div className="canvas-content"><div className="canvas-kicker">{course.toUpperCase()} <span>•</span> {String(active+1).padStart(2,'0')}</div><textarea aria-label="Título do slide" className="canvas-title" value={current?.title || ''} onChange={e=>updateSlide('title',e.target.value)} rows={2}/><div className="canvas-line"/><textarea aria-label="Texto do slide" className="canvas-body" value={current?.body || ''} onChange={e=>updateSlide('body',e.target.value)} rows={4}/><div className="canvas-footer"><span>SLIDECORE · BY BRUNO BELOTE</span><span>{String(active+1).padStart(2,'0')} / {String(slides.length).padStart(2,'0')}</span></div></div></div>
           <div className="canvas-nav"><button className="ghost-btn" disabled={active===0} onClick={()=>setActive(active-1)}>Anterior</button><span>{active+1} de {slides.length}</span><button className="ghost-btn" disabled={active===slides.length-1} onClick={()=>setActive(active+1)}>Próximo <ArrowRight size={14}/></button></div>
         </section>
-        <aside className="properties-panel"><div className="sidebar-title">PROPRIEDADES</div><div className="property-group"><label>Nome do projeto</label><input value={projectName} onChange={e=>setProjectName(e.target.value)}/></div><div className="property-group"><label>Identificação do slide</label><input value={current?.label || ''} onChange={e=>updateSlide('label',e.target.value)}/></div><div className="property-group"><label>Composição visual</label><div className="layout-choice layout-choice-grid">{[['cover','Capa'],['content','Conteúdo'],['cards','Destaque'],['quote','Citação'],['timeline','Cronologia'],['comparison','Comparação']].map(([type,label])=><button key={type} aria-label={'Layout '+label} title={label} className={'layout-swatch ' + (current?.type===type?'selected':'')} onClick={()=>chooseLayout(type)}/>)}</div><small>Escolha a composição deste slide</small></div><div className="property-group"><label>Cor de destaque</label><div className="accent-options">{['42D9F5','6D8CFF','C084FC','F59E0B','4ADE80'].map(c=><button key={c} aria-label={'Cor '+c} title={'#'+c} style={{background:'#'+c}} className={accent===c?'accent-selected':''} onClick={()=>setAccent(c)}/>)}</div></div><div className="property-group"><label>Ordem do slide</label><div className="order-control"><button disabled={active===0} onClick={()=>{const n=[...slides];[n[active-1],n[active]]=[n[active],n[active-1]];setSlides(n);setActive(active-1)}}>↑</button><span>{active+1}</span><button disabled={active===slides.length-1} onClick={()=>{const n=[...slides];[n[active+1],n[active]]=[n[active],n[active+1]];setSlides(n);setActive(active+1)}}>↓</button></div></div><button className="delete-slide" onClick={removeSlide}><X size={14}/> Excluir slide</button></aside>
+        <aside className="properties-panel"><div className="sidebar-title">PROPRIEDADES</div><div className="property-group"><label>Nome do projeto</label><input value={projectName} onChange={e=>setProjectName(e.target.value)}/></div><div className="property-group"><label>Identificação do slide</label><input value={current?.label || ''} onChange={e=>updateSlide('label',e.target.value)}/></div><div className="property-group"><label>Composição visual</label><div className="layout-choice layout-choice-grid">{[['cover','Capa'],['content','Conteúdo'],['cards','Destaque'],['quote','Citação'],['timeline','Cronologia'],['comparison','Comparação']].map(([type,label])=><button key={type} aria-label={'Layout '+label} title={label} className={'layout-swatch ' + (current?.type===type?'selected':'')} onClick={()=>chooseLayout(type)}/>)}</div><small>Escolha a composição deste slide</small></div><div className="property-group image-tools"><label>Imagem do slide</label><input id="slide-image-input" type="file" accept="image/*" hidden onChange={uploadSlideImage}/><button className="ghost-btn" onClick={()=>document.getElementById('slide-image-input')?.click()}><FileDown size={13}/> Enviar imagem</button><button className="ghost-btn" disabled={isGeneratingImage} onClick={generateSlideImage}><Sparkles size={13}/> {isGeneratingImage ? 'Gerando...' : 'Gerar com IA'}</button>{current?.image && <button className="remove-image-btn" onClick={removeSlideImage}>Remover imagem</button>}<small>Imagem comprimida para manter o projeto leve. A geração por IA consome créditos da API.</small></div><div className="property-group"><label>Cor de destaque</label><div className="accent-options">{['42D9F5','6D8CFF','C084FC','F59E0B','4ADE80'].map(c=><button key={c} aria-label={'Cor '+c} title={'#'+c} style={{background:'#'+c}} className={accent===c?'accent-selected':''} onClick={()=>setAccent(c)}/>)}</div></div><div className="property-group"><label>Ordem do slide</label><div className="order-control"><button disabled={active===0} onClick={()=>{const n=[...slides];[n[active-1],n[active]]=[n[active],n[active-1]];setSlides(n);setActive(active-1)}}>↑</button><span>{active+1}</span><button disabled={active===slides.length-1} onClick={()=>{const n=[...slides];[n[active+1],n[active]]=[n[active],n[active+1]];setSlides(n);setActive(active+1)}}>↓</button></div></div><button className="delete-slide" onClick={removeSlide}><X size={14}/> Excluir slide</button></aside>
       </div>
     </main>}
     {authOpen && <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setAuthOpen(false);}}>
