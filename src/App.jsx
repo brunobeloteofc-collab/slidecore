@@ -585,7 +585,7 @@ function App() {
     const issues=[];
     slides.forEach((slide,index)=>{
       const title=String(slide.title||'').trim();
-      const points=String(slide.body||'').split('\\n').filter(Boolean);
+      const points=String(slide.body||'').split('\n').filter(Boolean);
       if(!title) issues.push('Slide '+(index+1)+': título vazio.');
       if(title.length>76) issues.push('Slide '+(index+1)+': título longo, pode comprometer a hierarquia.');
       if(points.length>6) issues.push('Slide '+(index+1)+': mais de seis linhas de conteúdo.');
@@ -619,7 +619,8 @@ function App() {
     const pageH = pdf.internal.pageSize.getHeight();
     const pdfThemes = { law: '0B1C30', history: '2B2026', science: '092832', technology: '12132F', business: '18232C', health: '0D302B', geography: '0C2940', humanities: '2A1D32', general: '0B2038' };
     const pdfPalette = Array(slides.length).fill(pdfThemes[designTheme] || pdfThemes.general);
-    const pdfAccent = activeDesign.accent;\n    const pdfText = [244,247,252];
+    const pdfAccent = activeDesign.accent;
+    const pdfText = [244,247,252];
     const accentRgb = [0, 2, 4].map(i => parseInt(pdfAccent.slice(i * 2, i * 2 + 2), 16));
     slides.forEach((slide, index) => {
       if (index) pdf.addPage();
@@ -828,7 +829,8 @@ function App() {
     pptx.theme = { headFontFace: 'Aptos Display', bodyFontFace: 'Aptos', lang: 'pt-BR' };
     const pptThemes = { law: '0B1C30', history: '2B2026', science: '092832', technology: '12132F', business: '18232C', health: '0D302B', geography: '0C2940', humanities: '2A1D32', general: '0B2038' };
     const pptPalette = Array(slides.length).fill(pptThemes[designTheme] || pptThemes.general);
-    const deckAccent = activeDesign.accent;\n    const deckText = 'F4F7FC';
+    const deckAccent = activeDesign.accent;
+    const deckText = 'F4F7FC';
     slides.forEach((slide, index) => {
       const page = pptx.addSlide();
       const type = slide.type || 'content';
