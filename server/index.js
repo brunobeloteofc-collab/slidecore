@@ -80,7 +80,7 @@ async function consumeAiQuota(kind, limit) {
 function requireAuth(req, res, next) {
   const value = req.headers.authorization || '';
   const token = value.startsWith('Bearer ') ? value.slice(7) : '';
-  if (!token) return res.status(401).json({ error: 'Faça login para acessar seus projetos.' });
+  if (!token) return res.status(401).json({ error: 'Faça login para acessar sua conta.' });
   try {
     const payload = jwt.verify(token, JWT_SECRET, { issuer: 'slidecore' });
     req.userId = payload.sub;
