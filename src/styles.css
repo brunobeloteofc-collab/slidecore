@@ -765,3 +765,90 @@
  .slide-canvas.layout-timeline .timeline-board {grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(4,1fr)}
  .slide-canvas.layout-timeline .timeline-board:before {display:none}
 }
+
+
+/* ACCESSIBILITY + PRE-FLIGHT SAFETY PASS
+   Light editorial slides must never inherit white text from the dark theme. */
+.slide-canvas.art-minimal,
+.slide-canvas.art-minimal .canvas-content { color:#172533!important; }
+.slide-canvas.art-minimal .canvas-title,
+.slide-canvas.art-minimal .canvas-body,
+.slide-canvas.art-minimal .rich-body,
+.slide-canvas.art-minimal .canvas-kicker,
+.slide-canvas.art-minimal .agenda-entry,
+.slide-canvas.art-minimal .agenda-entry span,
+.slide-canvas.art-minimal .timeline-entry span,
+.slide-canvas.art-minimal .comparison-side,
+.slide-canvas.art-minimal .comparison-side b,
+.slide-canvas.art-minimal .concept-fragment span,
+.slide-canvas.art-minimal .mindmap-node,
+.slide-canvas.art-minimal .mindmap-node span,
+.slide-canvas.art-minimal .radial-item span,
+.slide-canvas.art-minimal .info-block span,
+.slide-canvas.art-minimal .editorial-copy,
+.slide-canvas.art-minimal .data-chart-row,
+.slide-canvas.art-minimal .data-chart-row span,
+.slide-canvas.art-minimal .process-step span { color:#172533!important; }
+.slide-canvas.art-minimal .canvas-line { background:#9b7a37!important; }
+.slide-canvas.art-minimal .agenda-entry,
+.slide-canvas.art-minimal .timeline-entry,
+.slide-canvas.art-minimal .comparison-side,
+.slide-canvas.art-minimal .concept-fragment,
+.slide-canvas.art-minimal .info-block,
+.slide-canvas.art-minimal .radial-item,
+.slide-canvas.art-minimal .mindmap-node { border-color:rgba(23,37,51,.28)!important; }
+.slide-canvas.art-minimal .info-0,
+.slide-canvas.art-minimal .comparison-side:nth-child(odd),
+.slide-canvas.art-minimal .fragment-0,
+.slide-canvas.art-minimal .mindmap-node:nth-child(3n+1) {
+  background:#d6b36a!important;color:#172533!important;
+}
+.slide-canvas.art-minimal .info-0 span,
+.slide-canvas.art-minimal .comparison-side:nth-child(odd) b,
+.slide-canvas.art-minimal .fragment-0 span,
+.slide-canvas.art-minimal .mindmap-node:nth-child(3n+1) span { color:#172533!important; }
+.slide-canvas.art-minimal .canvas-watermark { color:rgba(23,37,51,.48)!important; }
+.slide-canvas.art-minimal .canvas-footer { color:rgba(23,37,51,.55)!important; }
+.slide-canvas.art-minimal .image-attribution { color:#263746!important;background:rgba(246,244,239,.82);padding:3px 6px;border-radius:3px; }
+
+/* Cinematic images are true full-bleed rectangles, never decorative ovals. */
+.slide-canvas.art-cinematic.has-image .slide-image {
+  border-radius:0!important;border:0!important;box-shadow:none!important;
+  object-fit:cover;opacity:.5;
+}
+.slide-canvas.art-cinematic.has-image:after {
+  background:linear-gradient(90deg,rgba(5,12,24,.9) 0%,rgba(5,12,24,.62) 58%,rgba(5,12,24,.12) 100%)!important;
+}
+.slide-canvas.has-image .canvas-title,
+.slide-canvas.has-image .canvas-body,
+.slide-canvas.has-image .rich-body { text-shadow:0 2px 12px rgba(0,0,0,.42); }
+
+/* Never allow visual blocks to crop their own labels. */
+.slide-canvas .info-block,
+.slide-canvas .concept-fragment,
+.slide-canvas .comparison-side,
+.slide-canvas .process-step,
+.slide-canvas .timeline-entry,
+.slide-canvas .radial-item,
+.slide-canvas .mindmap-node {
+  min-width:0;overflow-wrap:anywhere;word-break:normal;
+}
+.slide-canvas .info-block span,
+.slide-canvas .concept-fragment span,
+.slide-canvas .comparison-side b,
+.slide-canvas .process-step span,
+.slide-canvas .timeline-entry span,
+.slide-canvas .radial-item span,
+.slide-canvas .mindmap-node span {
+  max-width:100%;overflow-wrap:anywhere;word-break:normal;
+  text-shadow:none!important;
+}
+.slide-canvas .canvas-title { text-shadow:none; }
+.slide-canvas .canvas-content { min-height:0; }
+.slide-canvas .canvas-body { max-height:62%;overflow:auto; }
+.slide-canvas.layout-infographic .infographic-board,
+.slide-canvas.layout-mindmap .mindmap-board,
+.slide-canvas.layout-process .process-board,
+.slide-canvas.layout-timeline .timeline-board,
+.slide-canvas.layout-comparison .comparison-board,
+.slide-canvas.layout-cards .concept-collage { min-height:0; }
