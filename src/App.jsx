@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import pptxgen from 'pptxgenjs';
 import { ArrowRight, Sparkles, Layers3, Presentation, ShieldCheck, WandSparkles, FileDown, Plus, X, Check, ChevronRight, Scale, BookOpen, Gavel, Landmark, Search, Menu, Download, LayoutTemplate, Clock3, Zap } from 'lucide-react';
 
 const subjects = [
@@ -55,12 +56,66 @@ function App() {
     const next = slides.filter((_, i) => i !== active);
     setSlides(next); setActive(Math.max(0, active - 1));
   }
-  function exportText() {
-    const text = slides.map((s, i) => `SLIDE ${i + 1} · ${s.label}\n${s.title}\n\n${s.body}`).join('\n\n────────────────────────\n\n');
-    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob); const a = document.createElement('a');
-    a.href = url; a.download = 'slidecore-apresentacao.txt'; a.click(); URL.revokeObjectURL(url);
-    setNotice('Arquivo de texto exportado. Exportação PPTX e PDF será integrada na próxima etapa.');
+  async function exportPowerPoint() {
+    const pptx = new pptxgen();
+    pptx.layout = 'LAYOUT_WIDE';
+    pptx.author = 'SlideCore | By Bruno Belote';
+    pptx.subject = topic || 'Apresentação acadêmica';
+    pptx.title = topic || 'Apresentação SlideCore';
+    pptx.company = 'SlideCore';
+    pptx.lang = 'pt-BR';
+    pptx.theme = {
+      headFontFace: 'Aptos Display',
+      bodyFontFace: 'Aptos',
+      lang: 'pt-BR'
+    };
+    slides.forEach((slide, index) => {
+      const page = pptx.addSlide();
+      page.background = { color: '071225' };
+      page.addShape(pptx.ShapeType.rect, {
+        x: 0, y: 0, w: 0.16, h: 7.5,
+        line: { color: '42D9F5', transparency: 100 },
+        fill: { color: '42D9F5' }
+      });
+      page.addText(course.toUpperCase() + '  /  ' + String(index + 1).padStart(2, '0'), {
+        x: 0.65, y: 0.55, w: 11.4, h: 0.28,
+        fontFace: 'Aptos', fontSize: 10, bold: true,
+        charSpacing: 2, color: '69DDF2', margin: 0
+      });
+      page.addText(slide.title || '', {
+        x: 0.65, y: 1.35, w: 11.4, h: 1.65,
+        fontFace: 'Aptos Display', fontSize: 30, bold: true,
+        color: 'F3F7FF', breakLine: false, valign: 'mid',
+        margin: 0.02, fit: 'shrink'
+      });
+      page.addShape(pptx.ShapeType.line, {
+        x: 0.68, y: 3.18, w: 0.72, h: 0,
+        line: { color: '42D9F5', width: 2.5 }
+      });
+      page.addText(slide.body || '', {
+        x: 0.68, y: 3.55, w: 10.9, h: 2.25,
+        fontFace: 'Aptos', fontSize: 19, color: 'C3D1E5',
+        breakLine: false, valign: 'top', margin: 0.02,
+        fit: 'shrink', paraSpaceAfterPt: 10
+      });
+      page.addText('SLIDECORE  |  BY BRUNO BELOTE', {
+        x: 0.68, y: 7.02, w: 8.5, h: 0.18,
+        fontFace: 'Aptos', fontSize: 8, bold: true,
+        charSpacing: 1.5, color: '8198B8', margin: 0
+      });
+      page.addText(String(index + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0'), {
+        x: 10.8, y: 7.02, w: 1.5, h: 0.18,
+        fontFace: 'Aptos', fontSize: 8, color: '8198B8',
+        align: 'right', margin: 0
+      });
+    });
+    try {
+      await pptx.writeFile({ fileName: 'slidecore-apresentacao.pptx' });
+      setNotice('PowerPoint editável exportado com sucesso.');
+    } catch (error) {
+      console.error(error);
+      setNotice('Não foi possível exportar agora. Tente novamente.');
+    }
   }
 
   return <div className="app-shell">
@@ -153,7 +208,7 @@ function App() {
     </main>}
 
     {screen === 'editor' && <main className="editor-shell">
-      <div className="editor-top"><button className="brand compact" onClick={()=>setScreen('home')}><span className="brand-mark"><Layers3 size={18}/></span><span className="brand-word">slidecore<span className="brand-dot">.</span><small>BY BRUNO BELOTE</small></span></button><div className="editor-doc"><span className="save-indicator"/> Rascunho da apresentação</div><div className="editor-actions"><button className="ghost-btn" onClick={()=>setScreen('create')}>Configurações</button><button className="primary-btn small-btn" onClick={exportText}><Download size={15}/> Exportar rascunho</button></div></div>
+      <div className="editor-top"><button className="brand compact" onClick={()=>setScreen('home')}><span className="brand-mark"><Layers3 size={18}/></span><span className="brand-word">slidecore<span className="brand-dot">.</span><small>BY BRUNO BELOTE</small></span></button><div className="editor-doc"><span className="save-indicator"/> Rascunho da apresentação</div><div className="editor-actions"><button className="ghost-btn" onClick={()=>setScreen('create')}>Configurações</button><button className="primary-btn small-btn" onClick={exportPowerPoint}><Download size={15}/> Exportar PowerPoint</button></div></div>
       <div className="editor-layout">
         <aside className="slide-sidebar"><div className="sidebar-title">SLIDES <span>{slides.length}</span></div>{slides.map((s,i)=><button key={i} onClick={()=>setActive(i)} className={active===i?'slide-thumb active':'slide-thumb'}><span className="thumb-number">{String(i+1).padStart(2,'0')}</span><div className="thumb-preview"><b>{s.title}</b><i/><i/></div><small>{s.label}</small></button>)}<button className="add-slide" onClick={addSlide}><Plus size={15}/> Adicionar slide</button></aside>
         <section className="canvas-area"><div className="canvas-toolbar"><span><span className="live-dot"/> EDITOR DE APRESENTAÇÃO</span><span>FORMATO 16:9 · {progress}% DA SEQUÊNCIA</span></div>
