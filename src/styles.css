@@ -82,3 +82,14 @@
 .slide-canvas.layout-timeline .canvas-line:after{content:' ';position:absolute;right:0;top:-4px;width:11px;height:11px;border-radius:50%;background:var(--slide-accent);box-shadow:0 0 16px var(--slide-accent)}
 .slide-canvas.layout-timeline .canvas-body{max-width:92%;font-size:clamp(9px,1vw,13px)}
 .slide-canvas.layout-comparison .canvas-body{max-width:95%;padding:16px;border:1px solid rgba(145,185,224,.25);border-radius:8px;background:rgba(12,35,62,.65)}
+
+
+.image-tools{display:grid;gap:8px}
+.image-tools .ghost-btn{width:100%;justify-content:center;padding:9px 10px;font-size:10px}
+.image-tools small{color:#8098b6;font-size:9px;line-height:1.5}
+.remove-image-btn{border:0;background:none;color:#ff9caa;font-size:10px;text-align:center;padding:5px}
+.slide-image{position:absolute;z-index:1;right:5%;top:24%;width:34%;height:48%;object-fit:cover;border-radius:12px;border:1px solid rgba(129,201,235,.28);box-shadow:0 18px 45px rgba(0,0,0,.32)}
+.slide-canvas.has-image .canvas-title,.slide-canvas.has-image .canvas-body{max-width:58%}
+.slide-canvas.has-image .canvas-content{padding-right:0}
+.slide-canvas.has-image.layout-cover .canvas-title{max-width:58%}
+@media(max-width:620px){.image-tools{grid-template-columns:1fr 1fr}.image-tools label,.image-tools small,.image-tools .remove-image-btn{grid-column:1/-1}}
