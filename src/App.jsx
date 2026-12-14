@@ -18,8 +18,8 @@ const initialSlides = [
 function App() {
   const [screen, setScreen] = useState('home');
   const [mode, setMode] = useState('assistida');
-  const [topic, setTopic] = useState('');
-  const [course, setCourse] = useState('Direito Penal');
+  const [topic, setTopic] = useState(() => { try { return JSON.parse(localStorage.getItem('slidecore-project-v1') || '{}').topic || ''; } catch { return ''; } });
+  const [course, setCourse] = useState(() => { try { return JSON.parse(localStorage.getItem('slidecore-project-v1') || '{}').course || 'Direito Penal'; } catch { return 'Direito Penal'; } });
   const [slides, setSlides] = useState(() => { try { const saved = localStorage.getItem('slidecore-project-v1'); return saved ? JSON.parse(saved).slides || initialSlides : initialSlides; } catch { return initialSlides; } });
   const [active, setActive] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -38,7 +38,7 @@ function App() {
   const current = slides[active] || slides[0];
   const progress = useMemo(() => Math.round(((active + 1) / Math.max(slides.length, 1)) * 100), [active, slides.length]);
 
-  function startBuilder(selectedCourse = course) {
+  function resumeProject() {\n    try { const saved = JSON.parse(localStorage.getItem('slidecore-project-v1') || '{}'); if (saved.slides?.length) { setSlides(saved.slides); setCourse(saved.course || 'Direito Penal'); setTopic(saved.topic || ''); setProjectName(saved.projectName || 'Minha apresentação'); setAccent(saved.accent || '42D9F5'); setActive(0); setScreen('editor'); return; } } catch (error) { console.warn(error); }\n    setNotice('Ainda não há um projeto salvo neste dispositivo.');\n  }\n\n  function startBuilder(selectedCourse = course) {
     setCourse(selectedCourse);
     setScreen('create');
     setMenuOpen(false);
@@ -176,7 +176,7 @@ function App() {
             <h1>Ideias brilhantes<br/>merecem <span className="gradient-text">grandes slides.</span></h1>
             <p className="hero-lead">Transforme conteúdo acadêmico em apresentações claras, elegantes e prontas para impressionar. Você traz as ideias. O SlideCore dá forma a elas.</p>
             <div className="hero-actions">
-              <button className="primary-btn" onClick={() => startBuilder()}>Criar minha apresentação <ArrowRight size={18}/></button>
+              <button className="primary-btn" onClick={() => startBuilder()}>Criar minha apresentação <ArrowRight size={18}/></button>{(() => { try { return JSON.parse(localStorage.getItem('slidecore-project-v1') || '{}').slides?.length > 0; } catch { return false; } })() && <button className="text-link" onClick={resumeProject}>Continuar projeto salvo <ChevronRight size={16}/></button>}
               <a className="text-link" href="#como-funciona">Conhecer a plataforma <ChevronRight size={16}/></a>
             </div>
             <div className="hero-proof"><div className="proof-icon"><ShieldCheck size={17}/></div><span>Liberdade para criar. Controle sobre o conteúdo.</span></div>
