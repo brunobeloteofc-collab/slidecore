@@ -41,7 +41,7 @@ try {
   const registration = await request('/api/auth/register', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name: 'CI Test', email, password })
+    body: JSON.stringify({ name: 'CI Test', email, password, acceptedTerms: true })
   });
   assert.equal(registration.response.status, 201);
   assert.ok(registration.data.token);
