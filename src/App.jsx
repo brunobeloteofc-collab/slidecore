@@ -652,6 +652,7 @@ function App() {
     if (window.getSelection()?.getRangeAt(0)?.collapsed) { setNotice('Selecione um trecho do texto, não apenas o ponto de digitação.'); return; }
     document.execCommand(command, false, value);
     rememberTextSelection();
+    persistFormattedEditor(editor);
   }
   function applyInlineStyle(property, value) {
     const editor = selectionEditorRef.current;
@@ -668,6 +669,27 @@ function App() {
     selection.removeAllRanges();
     selection.addRange(updated);
     selectionRange.current = { range: updated.cloneRange(), slideIndex: active };
+    persistFormattedEditor(editor);
+  }
+  function persistFormattedEditor(editor) {
+    if (!editor) return;
+    if (editor.classList.contains('canvas-title')) {
+      updateSlide('titleHtml', editor.innerHTML);
+      updateSlide('title', editor.innerText.replace(/[\\r\\n]+/g,' ').trim());
+    } else if (editor.id === 'slide-rich-body') changeBodyHtml(editor.innerHTML);
+    else if (editor.dataset.nodeIndex !== undefined) commitContentEditable(editor,editor.innerHTML);
+  }
+  function changeSelectedFontSize(delta) {
+    const editor=selectionEditorRef.current;
+    if(!editor || !restoreTextSelection()){setNotice('Selecione um trecho do texto primeiro.');return;}
+    const sel=window.getSelection();
+    if(!sel?.rangeCount || sel.getRangeAt(0).collapsed){setNotice('Selecione as palavras que deseja redimensionar.');return;}
+    const range=sel.getRangeAt(0), wrapper=document.createElement('span');
+    const parent=range.startContainer.parentElement?.closest('span');
+    const size=Math.max(8,Math.min(96,(parseFloat(parent?.style.fontSize)||fontSize)+delta));
+    wrapper.style.fontSize=size+'px';wrapper.appendChild(range.extractContents());range.insertNode(wrapper);
+    const next=document.createRange();next.selectNodeContents(wrapper);sel.removeAllRanges();sel.addRange(next);
+    selectionRange.current={range:next.cloneRange(),slideIndex:active};setFontSize(size);persistFormattedEditor(editor);
   }
   function changeBodyHtml(html) { updateSlide('bodyHtml',html); updateSlide('body',new DOMParser().parseFromString(html,'text/html').body.innerText); }
 
@@ -897,9 +919,11 @@ function App() {
               <select aria-label="Fonte do texto" value={fontFamily} onMouseDown={rememberTextSelection} onChange={e=>{setFontFamily(e.target.value);applyInlineStyle('fontFamily',e.target.value)}}>
                 {['Aptos','Arial','Georgia','Times New Roman','Verdana','Trebuchet MS','Courier New'].map(font=><option key={font} value={font}>{font}</option>)}
               </select>
+              <button type="button" title="Diminuir tamanho" aria-label="Diminuir tamanho" onMouseDown={e=>{rememberTextSelection();e.preventDefault()}} onClick={()=>changeSelectedFontSize(-2)}>A−</button>
               <select aria-label="Tamanho do texto" value={fontSize} onMouseDown={rememberTextSelection} onChange={e=>{setFontSize(Number(e.target.value));applyInlineStyle('fontSize',e.target.value+'px')}}>
-                {[10,11,12,13,14,15,16,18,20,22,24,28,32,36].map(size=><option key={size} value={size}>{size}px</option>)}
+                {[8,9,10,11,12,13,14,15,16,18,20,22,24,28,32,36,40,48,56,64,72,80,96].map(size=><option key={size} value={size}>{size}px</option>)}
               </select>
+              <button type="button" title="Aumentar tamanho" aria-label="Aumentar tamanho" onMouseDown={e=>{rememberTextSelection();e.preventDefault()}} onClick={()=>changeSelectedFontSize(2)}>A+</button>
               <button type="button" title="Negrito" aria-label="Negrito" onMouseDown={e=>{rememberTextSelection();e.preventDefault()}} onClick={()=>formatSelection('bold')}><Bold size={15}/></button>
               <button type="button" title="Itálico" aria-label="Itálico" onMouseDown={e=>{rememberTextSelection();e.preventDefault()}} onClick={()=>formatSelection('italic')}><Italic size={15}/></button>
               <button type="button" title="Sublinhado" aria-label="Sublinhado" onMouseDown={e=>{rememberTextSelection();e.preventDefault()}} onClick={()=>formatSelection('underline')}><Underline size={15}/></button>
