@@ -37,7 +37,7 @@ app.use(cors({
   methods: ['GET', 'POST', 'PUT', 'DELETE'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
-app.use(express.json({ limit: '2mb' }));
+app.use(express.json({ limit: '5mb' }));
 
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 12, standardHeaders: 'draft-8', legacyHeaders: false });
 const apiLimiter = rateLimit({ windowMs: 60 * 1000, limit: 120, standardHeaders: 'draft-8', legacyHeaders: false });
@@ -56,7 +56,7 @@ const slideSchema = z.object({
   label: z.string().max(80).default('Slide'),
   title: z.string().max(300).default(''),
   body: z.string().max(12000).default(''),
-  type: z.enum(['cover', 'content', 'cards', 'quote', 'timeline', 'comparison']).default('content')
+  type: z.enum(['cover', 'content', 'cards', 'quote', 'timeline', 'comparison']).default('content'),\n  image: z.string().max(1600000).optional().default('')
 });
 const projectSchema = z.object({
   title: z.string().trim().min(1).max(140),
@@ -160,6 +160,40 @@ Cada slide deve ter um título objetivo e um corpo curto, próprio para projeç�
   } catch (error) {
     console.error('AI generation failed:', error?.name || 'unknown');
     return res.status(504).json({ error: 'A geração demorou mais que o esperado. Tente novamente.' });
+  }
+});
+
+const imageLimiter = rateLimit({ windowMs: 60 * 1000, limit: 2, standardHeaders: 'draft-8', legacyHeaders: false });
+const imageRequestSchema = z.object({ prompt: z.string().trim().min(8).max(600) });
+app.post('/api/ai/image', imageLimiter, async (req, res) => {
+  const parsed = imageRequestSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'Descreva a imagem em até 600 caracteres.' });
+  if (!process.env.OPENAI_API_KEY) return res.status(503).json({ error: 'A geração de imagens ainda não foi configurada neste ambiente.' });
+  try {
+    const response = await fetch('https://api.openai.com/v1/images/generations', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + process.env.OPENAI_API_KEY, 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(90000),
+      body: JSON.stringify({
+        model: process.env.OPENAI_IMAGE_MODEL || 'gpt-image-2',
+        prompt: 'Crie uma imagem editorial de alta qualidade para ilustrar um slide acadêmico. Tema: ' + parsed.data.prompt + '. Estética premium, composição limpa, iluminação cinematográfica sutil, paleta azul-marinho e ciano, sem palavras, sem letras, sem logotipos, sem marcas d’água. A imagem deve complementar o conteúdo e preservar áreas de respiro.',
+        size: '1536x1024',
+        quality: 'medium',
+        output_format: 'jpeg',
+        n: 1
+      })
+    });
+    const result = await response.json();
+    if (!response.ok) {
+      console.error('OpenAI image error:', result?.error?.type || response.status);
+      return res.status(502).json({ error: 'Não foi possível gerar a imagem. Tente novamente.' });
+    }
+    const encoded = result.data?.[0]?.b64_json;
+    if (!encoded) return res.status(502).json({ error: 'O serviço de imagens retornou um resultado vazio.' });
+    return res.json({ image: 'data:image/jpeg;base64,' + encoded, model: result.model || process.env.OPENAI_IMAGE_MODEL || 'gpt-image-2' });
+  } catch (error) {
+    console.error('Image generation failed:', error?.name || 'unknown');
+    return res.status(504).json({ error: 'A geração da imagem demorou mais que o esperado.' });
   }
 });
 
