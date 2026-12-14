@@ -16,22 +16,27 @@ Plataforma web de criação de apresentações acadêmicas. O primeiro recorte a
 
 Requisitos: Node.js 20+ e PostgreSQL.
 
-1. Instale dependências e configure o ambiente:
+1. Copie o arquivo de ambiente antes da instalação:
 
 ```bash
-npm install
 cp .env.example .env
 ```
 
 2. Ajuste `DATABASE_URL` e `JWT_SECRET` no arquivo local `.env`. Para geração por IA, configure também `OPENAI_API_KEY`.
 
-3. Aplique a migração e gere o cliente:
+3. Instale as dependências:
+
+```bash
+npm install
+```
+
+4. Aplique a migração:
 
 ```bash
 npm run db:migrate
 ```
 
-4. Inicie a API em um terminal e o frontend em outro:
+5. Inicie a API em um terminal e o frontend em outro:
 
 ```bash
 npm start
