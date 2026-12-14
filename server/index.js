@@ -290,6 +290,13 @@ app.get('/api/auth/me', requireAuth, async (req, res, next) => {
   } catch (error) { return next(error); }
 });
 
+app.delete('/api/auth/me', requireAuth, async (req, res, next) => {
+  try {
+    await prisma.user.delete({ where: { id: req.userId } });
+    return res.status(204).end();
+  } catch (error) { return next(error); }
+});
+
 app.get('/api/projects', requireAuth, async (req, res, next) => {
   try {
     const projects = await prisma.project.findMany({
