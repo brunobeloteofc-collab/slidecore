@@ -304,22 +304,20 @@ function App() {
         const artDirections=['editorial','cinematic','blueprint','botanical','swiss','brutalist','minimal'];
         nextSlides=[{label:'Capa',title:title.toUpperCase(),body:'',type:'cover',visualStyle:artDirections[detectedTheme==='health'?3:detectedTheme==='technology'?2:detectedTheme==='law'?0:4]},{label:'Roteiro',title:'ESTRUTURA DA APRESENTAÇÃO',body:opening.join('\n'),type:'infographic',visualStyle:'swiss'}];
         const compositions=['process','infographic','radial','editorial','mindmap','poster','cards','comparison'];
-        if(aiCompositions.length){
-          const verifiedNumbers=new Set([...prepared.flatMap(item=>item.points),...research.map(item=>item.snippet||'')].flatMap(text=>(String(text).match(/\d+(?:[,.]\d+)?/g)||[]).map(value=>Number(value.replace(',','.')))));
-          aiCompositions.forEach((item,index)=>{
-            const linked=research[index%Math.max(research.length,1)];
-            const chartData=(item.chartData||[]).filter(point=>verifiedNumbers.has(Number(point.value))).slice(0,6);
-            const body=chartData.length>=2?chartData.map(point=>point.label+' | '+point.value).join('\n'):(item.keywords||[]).slice(0,6).map(term=>String(term).trim().split(/\\s+/).slice(0,4).join(' ').slice(0,38)).filter(Boolean).join('\n');
-            nextSlides.push({label:(prepared[index]?.heading||item.heading).slice(0,28),title:item.heading.toUpperCase(),body,type:chartData.length>=2?'chart':item.composition||'infographic',visualStyle:item.visualStyle||artDirections[(index+1)%artDirections.length],chartData:chartData.length>=2?chartData:undefined,references:linked?[{title:linked.title,url:linked.url,source:linked.source,year:linked.year}]:[]});
+        prepared.forEach((section,index)=>{
+          const aiPlan=aiCompositions[index]||{};
+          const linked=research[index%Math.max(research.length,1)];
+          // O roteiro enviado pelo estudante é a fonte de verdade: a IA só escolhe a linguagem visual.
+          // Títulos e tópicos não podem ser substituídos por assuntos que não constem no arquivo.
+          const terms=[...new Set(section.points.flatMap(keywordize).filter(Boolean))].slice(0,5);
+          const body=terms.length?terms.join('\n'):'CONCEITOS-CHAVE';
+          const composition=aiPlan.composition&&compositions.includes(aiPlan.composition)?aiPlan.composition:compositions[index%compositions.length];
+          nextSlides.push({
+            label:section.heading.slice(0,28),title:section.heading.toUpperCase(),body,
+            type:composition,visualStyle:aiPlan.visualStyle||artDirections[(index+1)%artDirections.length],
+            references:linked?[{title:linked.title,url:linked.url,source:linked.source,year:linked.year}]:[]
           });
-        }else{
-          prepared.forEach((item,index)=>{
-            const terms=item.points.flatMap(keywordize).filter(Boolean);
-            const unique=[...new Set(terms)].slice(0,7);
-            const linked=research[index%Math.max(research.length,1)];
-            nextSlides.push({label:item.heading.slice(0,28),title:item.heading.toUpperCase(),body:unique.length?unique.join('\n'):'CONCEITOS-CHAVE\nPROCESSOS\nEVIDÊNCIAS',type:compositions[index%compositions.length],visualStyle:artDirections[(index+1)%artDirections.length],references:linked?[{title:linked.title,url:linked.url,source:linked.source,year:linked.year}]:[]});
-          });
-        }
+        });
         const resultSection=prepared.find(item=>/RESULTADOS|ANÁLISE|DISCUSSÃO/i.test(item.heading));
         if(resultSection){
           const numeric=resultSection.points.map(line=>({label:line.slice(0,34),value:Number((line.match(/\d+(?:[,.]\d+)?/)||[])[0]?.replace(',','.'))})).filter(item=>Number.isFinite(item.value));
@@ -589,19 +587,19 @@ function App() {
     const pageW = pdf.internal.pageSize.getWidth();
     const pageH = pdf.internal.pageSize.getHeight();
     const pdfThemes = { law: '0B1C30', history: '2B2026', science: '092832', technology: '12132F', business: '18232C', health: '0D302B', geography: '0C2940', humanities: '2A1D32', general: '0B2038' };
-    const pdfPalette = [pdfThemes[designTheme] || pdfThemes.general, '292039', '123B3B', '3B2C25', '25334C', '38243A'];
-    const pdfAccent = activeDesign.accent;
+    const pdfPalette = Array(slides.length).fill(pdfThemes[designTheme] || pdfThemes.general);
+    const pdfAccent = activeDesign.accent;\n    const pdfText = [244,247,252];
     const accentRgb = [0, 2, 4].map(i => parseInt(pdfAccent.slice(i * 2, i * 2 + 2), 16));
     slides.forEach((slide, index) => {
       if (index) pdf.addPage();
       const type = slide.type || 'content';
       const cover = type === 'cover';
-      const pdfBg = pdfPalette[index % pdfPalette.length];
+      const pdfBg = pdfPalette[index] || pdfThemes[designTheme] || pdfThemes.general;
       pdf.setFillColor(parseInt(pdfBg.slice(0,2),16), parseInt(pdfBg.slice(2,4),16), parseInt(pdfBg.slice(4,6),16)); pdf.rect(0, 0, pageW, pageH, 'F');
       pdf.setFillColor(...accentRgb); pdf.rect(0, 0, 10, pageH, 'F');
       pdf.setTextColor(...accentRgb); pdf.setFont('helvetica', 'bold'); pdf.setFontSize(10);
       pdf.text((cover ? '' : 'SLIDECORE') + '  /  ' + String(index + 1).padStart(2, '0'), 52, 54);
-      pdf.setTextColor(243,247,255);
+      pdf.setTextColor(...pdfText);
       pdf.setFont(type === 'quote' ? 'times' : 'helvetica', type === 'quote' ? 'italic' : 'bold');
       pdf.setFontSize(cover ? 32 : type === 'quote' ? 21 : 19);
       const titleWidth = slide.image ? pageW - 330 : pageW - 110;
@@ -754,13 +752,13 @@ function App() {
     pptx.lang = 'pt-BR';
     pptx.theme = { headFontFace: 'Aptos Display', bodyFontFace: 'Aptos', lang: 'pt-BR' };
     const pptThemes = { law: '0B1C30', history: '2B2026', science: '092832', technology: '12132F', business: '18232C', health: '0D302B', geography: '0C2940', humanities: '2A1D32', general: '0B2038' };
-    const pptPalette = [pptThemes[designTheme] || pptThemes.general, '292039', '123B3B', '3B2C25', '25334C', '38243A'];
-    const deckAccent = activeDesign.accent;
+    const pptPalette = Array(slides.length).fill(pptThemes[designTheme] || pptThemes.general);
+    const deckAccent = activeDesign.accent;\n    const deckText = 'F4F7FC';
     slides.forEach((slide, index) => {
       const page = pptx.addSlide();
       const type = slide.type || 'content';
       const cover = type === 'cover';
-      page.background = { color: pptPalette[index % pptPalette.length] };
+      page.background = { color: pptPalette[index] || pptThemes[designTheme] || pptThemes.general };
       page.addShape(pptx.ShapeType.rect, {
         x: 0, y: 0, w: 0.16, h: 7.5,
         line: { color: deckAccent, transparency: 100 }, fill: { color: deckAccent }
@@ -774,7 +772,7 @@ function App() {
         fontFace: type === 'quote' ? 'Georgia' : 'Aptos',
         fontSize: cover ? 32 : type === 'quote' ? 21 : 19,
         bold: type !== 'quote', italic: type === 'quote',
-        color: 'F3F7FF', breakLine: false, valign: 'mid', margin: 0.02, fit: 'shrink'
+        color: deckText, breakLine: false, valign: 'mid', margin: 0.02, fit: 'shrink'
       });
       page.addShape(pptx.ShapeType.line, {
         x: 0.68, y: 3.18, w: 0.72, h: 0, line: { color: deckAccent, width: 2.5 }
@@ -800,7 +798,7 @@ function App() {
       const bodyOptions = {
         fontFace: type === 'quote' ? 'Georgia' : 'Aptos',
         fontSize: 15,
-        italic: type === 'quote', color: 'F3F7FF',
+        italic: type === 'quote', color: deckText,
         breakLine: false, valign: 'top', margin: 0.02, fit: 'shrink', paraSpaceAfterPt: 10
       };
       if (type === 'mindmap') {
@@ -817,7 +815,7 @@ function App() {
           });
           page.addText(node.replace(/^\d+\.\s*/, ''), {
             x: x + 0.12, y: y + 0.12, w: boxW - 0.24, h: boxH - 0.24,
-            fontFace: 'Aptos', fontSize: 13, bold: true, color: 'E6F2FF',
+            fontFace: 'Aptos', fontSize: 13, bold: true, color: deckText,
             align: 'center', valign: 'mid', margin: 0.03, fit: 'shrink'
           });
         });
