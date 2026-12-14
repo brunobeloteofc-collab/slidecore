@@ -100,7 +100,7 @@ const researchSchema = z.object({
 });
 
 function cleanText(value = '') {
-  return String(value).replace(/<[^>]*>/g, ' ').replace(/\\s+/g, ' ').trim();
+  return String(value).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 }
 function openAlexAbstract(invertedIndex) {
   if (!invertedIndex) return '';
@@ -131,7 +131,7 @@ app.post('/api/research/search', researchLimiter, async (req, res) => {
       const title = item.title || 'Publicação acadêmica';
       results.push({
         title, snippet: openAlexAbstract(item.abstract_inverted_index) || 'Registro acadêmico localizado. Consulte a publicação original para acessar o resumo e os detalhes.',
-        url: item.doi ? 'https://doi.org/' + item.doi.replace(/^https?:\\/\\/doi.org\\//, '') : item.primary_location?.landing_page_url || item.id,
+        url: item.doi ? 'https://doi.org/' + item.doi.replace(/^https?:\/\/doi\.org\//, '') : item.primary_location?.landing_page_url || item.id,
         source: 'OpenAlex', year: item.publication_year || null, kind: 'academic'
       });
     }
