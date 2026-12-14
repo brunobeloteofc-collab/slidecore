@@ -61,12 +61,12 @@ O Vite encaminha as chamadas `/api` para a API local na porta 3000.
 - Inclusão de imagens em PowerPoint e PDF.
 - Edição temporária em memória durante a sessão, com backup/importação JSON manual. Nenhum conteúdo de apresentação é salvo no banco ou no armazenamento persistente do navegador.
 - Exportação PowerPoint (.pptx) e PDF.
-- Cadastro e login por e-mail/senha e exclusão de conta. As contas mantêm somente dados cadastrais e credenciais; não existe biblioteca nem sincronização de apresentações.
+- Cadastro e login por e-mail/senha, aceite registrado dos Termos de Uso e exclusão de conta. As contas mantêm somente dados cadastrais e credenciais; não existe biblioteca nem sincronização de apresentações.
 - Pipeline GitHub Actions com auditoria de dependências, migrações PostgreSQL, teste de integração da API e build de produção.
 
 ## Documentos legais em revisão
 
-Há rascunhos de Política de Privacidade (LGPD) e Termos de Uso em `docs/`. Eles contêm campos pendentes e precisam de revisão jurídica e preenchimento dos dados do controlador antes de qualquer publicação.\n\n## Configuração de produção
+A Política de Privacidade e os Termos de Uso estão em preparação. Os dados de identificação e contato do controlador precisam ser preenchidos antes da publicação pública.\n\n## Configuração de produção
 
 O arquivo `render.yaml` descreve um serviço web Node e um banco PostgreSQL. O serviço web e o PostgreSQL estão configurados no plano gratuito (`plan: free`). A sincronização inicial do Blueprint ainda não foi aplicada. Atenção: o serviço web gratuito entra em suspensão após 15 minutos sem tráfego e pode levar cerca de um minuto para voltar. O PostgreSQL gratuito tem limite de 1 GB, não oferece backups e expira 30 dias após a criação; portanto, é adequado para testes e validação, não para guardar dados permanentes.
 
