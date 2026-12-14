@@ -580,3 +580,38 @@
  .slide-canvas.art-editorial .canvas-content{width:90%}
  .slide-canvas.art-cinematic .canvas-content{width:90%}
 }
+
+
+/* Canva-like selectable text boxes and safe single-line title fitting */
+.slide-canvas .canvas-content{min-width:0;max-width:100%;overflow:visible}
+.slide-canvas .canvas-title{
+ display:block;width:100%;max-width:100%;min-width:0;min-height:1.05em;height:auto;
+ margin-top:4%;padding:3px 2px;white-space:nowrap;overflow:hidden;overflow-wrap:normal;
+ word-break:normal;line-height:1.05;letter-spacing:-.045em;cursor:text;
+ border:1px solid transparent;border-radius:3px;box-sizing:border-box;
+}
+.slide-canvas .canvas-title:focus{
+ outline:1px solid rgba(94,205,255,.85);outline-offset:2px;
+ background:rgba(83,173,220,.055);border-color:rgba(94,205,255,.3)
+}
+.slide-canvas .rich-body[contenteditable="true"]{cursor:text;border:1px solid transparent;border-radius:3px;padding:3px;box-sizing:border-box}
+.slide-canvas .rich-body[contenteditable="true"]:focus{
+ outline:1px solid rgba(94,205,255,.8);outline-offset:2px;
+ background:rgba(83,173,220,.045);border-color:rgba(94,205,255,.25)
+}
+.slide-canvas .canvas-watermark{
+ position:absolute;left:2.4%;right:auto;bottom:2.2%;font-size:7px;
+ font-weight:700;letter-spacing:1.3px;color:rgba(220,237,255,.34);
+ pointer-events:none;z-index:5
+}
+.slide-canvas .canvas-footer{left:auto;right:2.4%;bottom:2.2%;width:auto;display:block;font-size:7px;letter-spacing:1px}
+.slide-canvas .canvas-footer>span:first-child{display:none}
+.slide-canvas .topic-watermark-icon{display:none!important}
+.slide-canvas.layout-cover .canvas-title{max-width:100%;width:100%;font-size:clamp(18px,5vw,58px)!important;white-space:nowrap;overflow:hidden;overflow-wrap:normal}
+.slide-canvas.layout-cover.has-image .canvas-title{max-width:100%;width:100%}
+.slide-canvas.layout-cover .canvas-content{width:100%;max-width:100%}
+.slide-canvas.layout-cover .canvas-line{margin-top:2%;margin-bottom:0}
+@media(max-width:650px){
+ .slide-canvas .canvas-title{letter-spacing:-.04em;padding:2px 1px}
+ .slide-canvas .canvas-watermark,.slide-canvas .canvas-footer{font-size:6px}
+}
