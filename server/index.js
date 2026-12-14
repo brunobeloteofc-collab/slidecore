@@ -84,7 +84,7 @@ function requireAuth(req, res, next) {
 }
 
 
-const aiLimiter = rateLimit({ windowMs: 60 * 1000, limit: 5, standardHeaders: 'draft-8', legacyHeaders: false });
+const aiLimiter = rateLimit({ windowMs: 60 * 1000, limit: 20, standardHeaders: 'draft-8', legacyHeaders: false });
 const aiComposeSchema = z.object({
   course: z.string().trim().min(2).max(100),
   topic: z.string().trim().min(2).max(180),
@@ -397,6 +397,57 @@ app.post('/api/ai/compose', aiLimiter, async (req, res) => {
   } catch (error) {
     console.error('SlideCore AI compose:', error?.message || error);
     res.status(error.status || 502).json({ error: error.message || 'Não foi possível compor os slides com IA.' });
+  }
+});
+
+app.post('/api/ai/variants', aiLimiter, async (req, res) => {
+  const schema = z.object({
+    course: z.string().trim().min(2).max(100),
+    topic: z.string().trim().min(2).max(180),
+    heading: z.string().trim().min(1).max(120),
+    points: z.array(z.string().trim().min(1).max(260)).max(14).default([]),
+    style: z.enum(['realista','formal','academico','cinematografico','editorial','animacao']).default('academico'),
+    palette: z.object({ name: z.string().max(50), background: z.string().regex(/^[0-9A-Fa-f]{6}$/), accent: z.string().regex(/^[0-9A-Fa-f]{6}$/), text: z.string().regex(/^[0-9A-Fa-f]{6}$/) }),
+    notes: z.string().max(1800).optional().default('')
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'Dados insuficientes para criar as opções visuais.' });
+  try {
+    const { course, topic, heading, points, style, palette, notes } = parsed.data;
+    const system = [
+      'Você é um estúdio de direção de arte e design de apresentações acadêmicas do SLIDECORE.',
+      'Crie EXATAMENTE três propostas de slide para o mesmo tópico. Elas precisam ser radicalmente diferentes em composição, hierarquia, metáfora visual e distribuição espacial, não apenas em cor ou orientação.',
+      'Todo conteúdo visível deve estar em português brasileiro. Use somente o tópico, os pontos fornecidos e as notas do cliente. Não invente fatos, estatísticas, citações ou dados.',
+      'Use de 2 a 5 expressões curtas, sem parágrafos. Cada proposta deve ter título, keywords, composição dentre editorial, process, infographic, radial, mindmap, poster, cards, comparison, timeline, agenda, e visualPrompt opcional.',
+      'A direção de arte escolhida pelo cliente deve orientar a proposta. Respeite a paleta exata: fundo, destaque e texto. Mantenha contraste alto e composição 16:9.',
+      'As três opções devem ser distintas: (1) composição tipográfica/editorial ousada; (2) diagrama/infográfico que represente relações do conteúdo; (3) composição visual narrativa, com imagem conceitual ou estrutura espacial original. Não repetir cartões genéricos.',
+      'Não use personagens conhecidos, marcas ou personagens de franquias. Em animação, crie linguagem visual original.',
+      'Responda somente JSON válido no formato {"variants":[{"title":"...","keywords":["..."],"composition":"...","visualStyle":"...","visualPrompt":"...","designRationale":"..."}]} com exatamente 3 itens.'
+    ].join(' ');
+    const user = JSON.stringify({ course, topic, heading, points, style, palette, notes });
+    const result = await runCloudflareAI('@cf/google/gemma-4-26b-a4b-it', {
+      messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
+      max_tokens: 2400, temperature: 0.75
+    });
+    const raw = String(result.response || result.choices?.[0]?.message?.content || '');
+    const jsonText = raw.match(/\{[\s\S]*\}/)?.[0];
+    if (!jsonText) throw new Error('A IA não retornou as três propostas.');
+    const output = JSON.parse(jsonText);
+    const allowed = new Set(['editorial','process','infographic','radial','mindmap','poster','cards','comparison','timeline','agenda']);
+    const variants = (Array.isArray(output.variants) ? output.variants : []).slice(0,3).map((v,i)=>({
+      id: i+1,
+      title: cleanText(v.title || heading).slice(0,120),
+      keywords: (Array.isArray(v.keywords) ? v.keywords : points).map(x=>cleanText(x).slice(0,70)).filter(Boolean).slice(0,5),
+      composition: allowed.has(v.composition) ? v.composition : ['editorial','infographic','poster'][i],
+      visualStyle: ['editorial','swiss','brutalist','cinematic','botanical','blueprint','minimal'].includes(v.visualStyle) ? v.visualStyle : ['editorial','blueprint','cinematic'][i],
+      visualPrompt: cleanText(v.visualPrompt || '').slice(0,900),
+      designRationale: cleanText(v.designRationale || '').slice(0,180)
+    })).filter(v=>v.keywords.length);
+    if (variants.length !== 3) throw new Error('A IA não conseguiu criar três propostas completas. Tente novamente.');
+    res.json({ variants, provider: 'Cloudflare Workers AI', model: '@cf/google/gemma-4-26b-a4b-it' });
+  } catch (error) {
+    console.error('SlideCore AI variants:', error?.message || error);
+    res.status(error.status || 502).json({ error: error.message || 'Não foi possível criar as opções visuais.' });
   }
 });
 
