@@ -54,9 +54,9 @@ O Vite encaminha as chamadas `/api` para a API local na porta 3000.
 - Biblioteca inicial de áreas e temas jurídicos.
 - Fluxo híbrido: criação assistida por IA ou organização de conteúdo próprio.
 - API de IA com saída estruturada em JSON e regras para não inventar legislação, jurisprudência, doutrina ou referências.
-- Editor com edição de título, corpo e rótulo; adicionar, excluir, navegar e reordenar slides.
+- Editor com edição de título, corpo e rótulo; adicionar, duplicar, excluir, navegar e reordenar slides.
 - Seis composições: capa, conteúdo, destaque, citação, cronologia e comparação.
-- Personalização da cor de destaque.
+- Personalização da cor de destaque.\n- Upload de imagens com compressão no navegador e geração de ilustrações por IA sob demanda.\n- Inclusão de imagens em PowerPoint e PDF.
 - Salvamento automático local, retomada do rascunho e backup/importação JSON.
 - Exportação PowerPoint (.pptx) e PDF.
 - Cadastro e login por e-mail/senha.
@@ -78,7 +78,7 @@ Nunca coloque segredos em commits ou no frontend.
 
 - O banco, a API e a autenticação estão implementados no código, mas dependem do deploy e da configuração de ambiente para funcionar em produção.
 - A conta usa senha e token JWT; verificação de e-mail, recuperação de senha e login Google ainda não foram implementados.
-- A IA depende de uma chave API própria e de faturamento habilitado na plataforma correspondente.
+- A IA de texto e imagem depende de uma chave API própria e de faturamento habilitado na plataforma correspondente.
 - A geração de imagens por IA e a biblioteca completa de modelos visuais ainda estão em desenvolvimento.
 - O rascunho anônimo fica no navegador. A sincronização entre dispositivos exige login.
 - Ainda são necessários testes funcionais de ponta a ponta e conferência visual dos arquivos exportados.
