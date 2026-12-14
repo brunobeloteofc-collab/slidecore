@@ -93,3 +93,6 @@
 .slide-canvas.has-image .canvas-content{padding-right:0}
 .slide-canvas.has-image.layout-cover .canvas-title{max-width:58%}
 @media(max-width:620px){.image-tools{grid-template-columns:1fr 1fr}.image-tools label,.image-tools small,.image-tools .remove-image-btn{grid-column:1/-1}}
+
+
+.legal-note{max-width:650px;margin:12px auto 0;color:#8299b6;font-size:10px;line-height:1.65;text-align:center}
