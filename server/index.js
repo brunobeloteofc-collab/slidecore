@@ -105,7 +105,7 @@ app.post('/api/research/search', researchLimiter, async (req, res) => {
   const parsed = researchSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'Informe uma área e um tema válidos para pesquisar.' });
   const { course, topic } = parsed.data;
-  const query = (topic + ' ' + course).slice(0, 260);
+  const query = topic.slice(0, 200);
   const encoded = encodeURIComponent(query);
   const requests = [
     fetch('https://api.openalex.org/works?search=' + encoded + '&per-page=6&sort=relevance_score:desc', { signal: AbortSignal.timeout(12000), headers: { 'User-Agent': 'SlideCore/1.0 (academic research)' } }),
