@@ -425,20 +425,21 @@ function App() {
     const pageW = pdf.internal.pageSize.getWidth();
     const pageH = pdf.internal.pageSize.getHeight();
     const pdfThemes = { law: '0B1C30', history: '2B2026', science: '092832', technology: '12132F', business: '18232C', health: '0D302B', geography: '0C2940', humanities: '2A1D32', general: '0B2038' };
-    const pdfBg = pdfThemes[designTheme] || pdfThemes.general;
+    const pdfPalette = [pdfThemes[designTheme] || pdfThemes.general, '292039', '123B3B', '3B2C25', '25334C', '38243A'];
     const pdfAccent = activeDesign.accent;
     const accentRgb = [0, 2, 4].map(i => parseInt(pdfAccent.slice(i * 2, i * 2 + 2), 16));
     slides.forEach((slide, index) => {
       if (index) pdf.addPage();
       const type = slide.type || 'content';
       const cover = type === 'cover';
+      const pdfBg = pdfPalette[index % pdfPalette.length];
       pdf.setFillColor(parseInt(pdfBg.slice(0,2),16), parseInt(pdfBg.slice(2,4),16), parseInt(pdfBg.slice(4,6),16)); pdf.rect(0, 0, pageW, pageH, 'F');
       pdf.setFillColor(...accentRgb); pdf.rect(0, 0, 10, pageH, 'F');
       pdf.setTextColor(...accentRgb); pdf.setFont('helvetica', 'bold'); pdf.setFontSize(10);
-      pdf.text(course.toUpperCase() + '  /  ' + String(index + 1).padStart(2, '0'), 52, 54);
+      pdf.text((cover ? '' : 'SLIDECORE') + '  /  ' + String(index + 1).padStart(2, '0'), 52, 54);
       pdf.setTextColor(parseInt(textColor.slice(1,3),16),parseInt(textColor.slice(3,5),16),parseInt(textColor.slice(5,7),16));
       pdf.setFont(fontFamily === 'Georgia' || type === 'quote' ? 'times' : 'helvetica', type === 'quote' ? 'italic' : 'bold');
-      pdf.setFontSize(cover ? 36 : type === 'quote' ? 24 : 25);
+      pdf.setFontSize(cover ? 32 : type === 'quote' ? 21 : 19);
       const titleWidth = slide.image ? pageW - 330 : pageW - 110;
       pdf.text(pdf.splitTextToSize(slide.title || '', titleWidth), 52, cover ? 170 : 145);
       pdf.setDrawColor(...accentRgb); pdf.setLineWidth(2); pdf.line(52, 190, 104, 190);
@@ -504,25 +505,25 @@ function App() {
     pptx.lang = 'pt-BR';
     pptx.theme = { headFontFace: 'Aptos Display', bodyFontFace: fontFamily, lang: 'pt-BR' };
     const pptThemes = { law: '0B1C30', history: '2B2026', science: '092832', technology: '12132F', business: '18232C', health: '0D302B', geography: '0C2940', humanities: '2A1D32', general: '0B2038' };
-    const pptBg = pptThemes[designTheme] || pptThemes.general;
+    const pptPalette = [pptThemes[designTheme] || pptThemes.general, '292039', '123B3B', '3B2C25', '25334C', '38243A'];
     const deckAccent = activeDesign.accent;
     slides.forEach((slide, index) => {
       const page = pptx.addSlide();
       const type = slide.type || 'content';
       const cover = type === 'cover';
-      page.background = { color: pptBg };
+      page.background = { color: pptPalette[index % pptPalette.length] };
       page.addShape(pptx.ShapeType.rect, {
         x: 0, y: 0, w: 0.16, h: 7.5,
         line: { color: deckAccent, transparency: 100 }, fill: { color: deckAccent }
       });
-      page.addText(course.toUpperCase() + '  /  ' + String(index + 1).padStart(2, '0'), {
+      page.addText((cover ? '' : 'SLIDECORE') + '  /  ' + String(index + 1).padStart(2, '0'), {
         x: 0.65, y: 0.55, w: 11.4, h: 0.28,
         fontFace: 'Aptos', fontSize: 10, bold: true, charSpacing: 2, color: deckAccent, margin: 0
       });
       page.addText(slide.title || '', {
         x: 0.65, y: cover ? 1.65 : 1.35, w: slide.image ? 7.2 : 11.4, h: 1.65,
         fontFace: type === 'quote' ? 'Georgia' : fontFamily,
-        fontSize: cover ? 36 : type === 'quote' ? 24 : 25,
+        fontSize: cover ? 32 : type === 'quote' ? 21 : 19,
         bold: type !== 'quote', italic: type === 'quote',
         color: 'F3F7FF', breakLine: false, valign: 'mid', margin: 0.02, fit: 'shrink'
       });
