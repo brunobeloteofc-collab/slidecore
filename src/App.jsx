@@ -442,10 +442,7 @@ function App() {
           w: slide.image ? 7.0 : 10.9, h: 2.25
         });
       }
-      page.addText('SLIDECORE  |  BY BRUNO BELOTE', {
-        x: 0.68, y: 7.02, w: 8.5, h: 0.18,
-        fontFace: 'Aptos', fontSize: 8, bold: true, charSpacing: 1.5, color: '8198B8', margin: 0
-      });
+      if (index === 0) page.addText('SLIDECORE', { x: 10.15, y: 6.95, w: 1.8, h: 0.22, fontFace: 'Aptos', fontSize: 9, bold: true, charSpacing: 2, color: '8198B8', transparency: 28, align: 'right', margin: 0 });
       page.addText(String(index + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0'), {
         x: 10.8, y: 7.02, w: 1.5, h: 0.18,
         fontFace: 'Aptos', fontSize: 8, color: '8198B8', align: 'right', margin: 0
