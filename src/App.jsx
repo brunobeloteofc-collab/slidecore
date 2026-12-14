@@ -292,7 +292,7 @@ function App() {
       pdf.text(course.toUpperCase() + '  /  ' + String(index + 1).padStart(2, '0'), 52, 54);
       pdf.setTextColor(243, 247, 255);
       pdf.setFont(type === 'quote' ? 'times' : 'helvetica', type === 'quote' ? 'italic' : 'bold');
-      pdf.setFontSize(cover ? 38 : type === 'quote' ? 28 : 30);
+      pdf.setFontSize(cover ? 36 : type === 'quote' ? 24 : 25);
       const titleWidth = slide.image ? pageW - 330 : pageW - 110;
       pdf.text(pdf.splitTextToSize(slide.title || '', titleWidth), 52, cover ? 170 : 145);
       pdf.setDrawColor(66, 217, 245); pdf.setLineWidth(2); pdf.line(52, 190, 104, 190);
@@ -309,8 +309,19 @@ function App() {
       }
       pdf.setTextColor(195, 209, 229);
       pdf.setFont(type === 'quote' ? 'times' : 'helvetica', type === 'quote' ? 'italic' : 'normal');
-      pdf.setFontSize(type === 'timeline' ? 15 : type === 'quote' ? 22 : 18);
-      if (type === 'comparison' && !slide.image) {
+      pdf.setFontSize(type === 'timeline' ? 14 : type === 'quote' ? 19 : 15);
+      if (type === 'mindmap') {
+        const nodes = (slide.body || '').split('\n').filter(Boolean).slice(0,6);
+        const cols = 3, gap = 12, boxW = (pageW - 120 - gap * 2) / cols, boxH = 76;
+        nodes.forEach((node, i) => {
+          const x = 52 + (i % cols) * (boxW + gap);
+          const y = 230 + Math.floor(i / cols) * (boxH + 18);
+          pdf.setFillColor(14, 43, 73); pdf.setDrawColor(66, 217, 245);
+          pdf.roundedRect(x, y, boxW, boxH, 8, 8, 'FD');
+          pdf.setTextColor(230, 242, 255); pdf.setFontSize(12);
+          pdf.text(pdf.splitTextToSize(node.replace(/^\d+\.\s*/, ''), boxW - 24), x + 12, y + 25);
+        });
+      } else if (type === 'comparison' && !slide.image) {
         const columns = (slide.body || '').split(/\n\s*\n/);
         if (columns.length > 1) {
           pdf.text(pdf.splitTextToSize(columns[0], (pageW - 150) / 2), 52, 235);
@@ -360,7 +371,7 @@ function App() {
       page.addText(slide.title || '', {
         x: 0.65, y: cover ? 1.65 : 1.35, w: slide.image ? 7.2 : 11.4, h: 1.65,
         fontFace: type === 'quote' ? 'Georgia' : 'Aptos Display',
-        fontSize: cover ? 38 : type === 'quote' ? 28 : 30,
+        fontSize: cover ? 36 : type === 'quote' ? 24 : 25,
         bold: type !== 'quote', italic: type === 'quote',
         color: 'F3F7FF', breakLine: false, valign: 'mid', margin: 0.02, fit: 'shrink'
       });
@@ -387,11 +398,29 @@ function App() {
       if (slide.image) page.addImage({ data: slide.image, x: 8.25, y: 1.55, w: 3.5, h: 3.5 });
       const bodyOptions = {
         fontFace: type === 'quote' ? 'Georgia' : 'Aptos',
-        fontSize: type === 'timeline' ? 15 : type === 'quote' ? 21 : 19,
+        fontSize: type === 'timeline' ? 14 : type === 'quote' ? 19 : 16,
         italic: type === 'quote', color: 'C3D1E5',
         breakLine: false, valign: 'top', margin: 0.02, fit: 'shrink', paraSpaceAfterPt: 10
       };
-      if (type === 'comparison' && !slide.image) {
+      if (type === 'mindmap') {
+        const nodes = (slide.body || '').split('\n').filter(Boolean).slice(0,6);
+        const gapX = 0.22, gapY = 0.2, boxW = 3.55, boxH = 1.05;
+        nodes.forEach((node, i) => {
+          const x = 0.7 + (i % 3) * (boxW + gapX);
+          const y = 3.45 + Math.floor(i / 3) * (boxH + gapY);
+          page.addShape(pptx.ShapeType.roundRect, {
+            x, y, w: boxW, h: boxH,
+            rectRadius: 0.08,
+            line: { color: accent, width: 1.2 },
+            fill: { color: '102F50', transparency: 4 }
+          });
+          page.addText(node.replace(/^\d+\.\s*/, ''), {
+            x: x + 0.12, y: y + 0.12, w: boxW - 0.24, h: boxH - 0.24,
+            fontFace: 'Aptos', fontSize: 13, bold: true, color: 'E6F2FF',
+            align: 'center', valign: 'mid', margin: 0.03, fit: 'shrink'
+          });
+        });
+      } else if (type === 'comparison' && !slide.image) {
         const columns = (slide.body || '').split(/\n\s*\n/);
         if (columns.length > 1) {
           page.addShape(pptx.ShapeType.line, { x: 6.65, y: 3.45, w: 0, h: 2.2, line: { color: accent, transparency: 25, width: 1 } });
