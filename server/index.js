@@ -93,172 +93,90 @@ function requireAuth(req, res, next) {
   }
 }
 
-const aiLimiter = rateLimit({ windowMs: 60 * 1000, limit: 4, standardHeaders: 'draft-8', legacyHeaders: false });
-const aiRequestSchema = z.object({
+const researchLimiter = rateLimit({ windowMs: 60 * 1000, limit: 12, standardHeaders: 'draft-8', legacyHeaders: false });
+const researchSchema = z.object({
   course: z.string().trim().min(2).max(100),
-  topic: z.string().trim().min(2).max(200),
-  mode: z.enum(['assistida', 'meu-conteudo']),
-  content: z.string().max(20000).optional().default(''),
-  slideCount: z.number().int().min(4).max(12).default(7)
+  topic: z.string().trim().min(2).max(200)
 });
-const aiOutputSchema = {
-  type: 'object',
-  properties: {
-    title: { type: 'string' },
-    slides: {
-      type: 'array',
-      items: {
-        type: 'object',
-        properties: {
-          label: { type: 'string' },
-          title: { type: 'string' },
-          body: { type: 'string' },
-          type: { type: 'string', enum: ['cover', 'content', 'cards', 'quote', 'timeline', 'comparison'] }
-        },
-        required: ['label', 'title', 'body', 'type'],
-        additionalProperties: false
-      }
-    },
-    sources: {
-      type: 'array',
-      items: {
-        type: 'object',
-        properties: { title: { type: 'string' }, url: { type: 'string' } },
-        required: ['title', 'url'],
-        additionalProperties: false
-      }
-    }
-  },
-  required: ['title', 'slides', 'sources'],
-  additionalProperties: false
-};
 
-app.post('/api/ai/structure', aiLimiter, async (req, res) => {
-  const parsed = aiRequestSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: 'Informe curso, tema e conteúdo dentro dos limites permitidos.' });
-  if (!process.env.OPENAI_API_KEY) return res.status(503).json({ error: 'A assistência por IA ainda não foi configurada neste ambiente.' });
-  const { course, topic, mode, content, slideCount } = parsed.data;
-  if (mode === 'meu-conteudo' && !content.trim()) return res.status(400).json({ error: 'Cole seu conteúdo antes de solicitar a organização.' });
+function cleanText(value = '') {
+  return String(value).replace(/<[^>]*>/g, ' ').replace(/\\s+/g, ' ').trim();
+}
+function openAlexAbstract(invertedIndex) {
+  if (!invertedIndex) return '';
+  const words = [];
+  for (const [word, positions] of Object.entries(invertedIndex)) {
+    for (const position of positions) words[position] = word;
+  }
+  return words.filter(Boolean).join(' ').slice(0, 900);
+}
 
-  const instructions = `Você é o assistente acadêmico do SlideCore. Responda em português brasileiro.
-Crie uma apresentação com exatamente ${slideCount} slides, incluindo capa e conclusão.
-Área: ${course}. Tema: ${topic}. Modo: ${mode}.
-Se modo=meu-conteudo: reorganize e resuma somente o material enviado, sem acrescentar fatos externos; sources deve ser um array vazio.
-Se modo=assistida: pesquise antes de redigir. Use prioritariamente legislação e páginas oficiais brasileiras, tribunais e órgãos públicos. Só cite fontes realmente consultadas pela ferramenta de busca. Inclua no array sources apenas título e URL exatos retornados pela busca. Use marcadores [1], [2] nos slides quando uma afirmação depender da fonte correspondente. Se não encontrar fonte oficial adequada, não invente: escreva que a referência precisa ser conferida e deixe sources vazio.
-REGRA JURÍDICA: jamais invente artigos, súmulas, julgados, números de processos, doutrina, citações ou referências bibliográficas. Não atribua entendimento a tribunais sem fonte. Distinga lei vigente, entendimento jurisprudencial e explicação didática.
-Cada slide deve ter título objetivo e corpo com no máximo 65 palavras. Varie os layouts quando fizer sentido. Se escolher comparison, separe os dois lados por uma linha em branco; se escolher timeline, apresente três marcos curtos em linhas separadas. Não inclua markdown nem texto fora do JSON.`;
-
-  const legalArea = /direito|processo|jurídic/i.test(course);
-  const allowedDomains = legalArea
-    ? ['planalto.gov.br', 'gov.br', 'jus.br', 'camara.leg.br', 'senado.leg.br']
-    : ['gov.br', 'edu.br', 'scielo.br', 'scielo.org', 'nature.com', 'who.int', 'unesco.org', 'oecd.org'];
-
-  try {
-    const withinQuota = await consumeAiQuota('text', Number(process.env.AI_DAILY_TEXT_LIMIT || 50));
-    if (!withinQuota) return res.status(429).json({ error: 'O limite diário de geração de texto foi atingido. Tente novamente amanhã.' });
-    const response = await fetch('https://api.openai.com/v1/responses', {
-      method: 'POST',
-      headers: { Authorization: 'Bearer ' + process.env.OPENAI_API_KEY, 'Content-Type': 'application/json' },
-      signal: AbortSignal.timeout(60000),
-      body: JSON.stringify({
-        model: process.env.OPENAI_MODEL || 'gpt-6-luna',
-        store: false,
-        instructions,
-        input: mode === 'meu-conteudo'
-          ? content
-          : 'Pesquise e desenvolva uma apresentação acadêmica sobre ' + topic + ' na área de ' + course + '.',
-        ...(mode === 'assistida' ? {
-          tools: [{
-            type: 'web_search',
-            search_context_size: 'medium',
-            filters: { allowed_domains: allowedDomains }
-          }],
-          tool_choice: 'auto',
-          include: ['web_search_call.action.sources']
-        } : {}),
-        text: { format: { type: 'json_schema', name: 'slidecore_presentation', strict: true, schema: aiOutputSchema } },
-        max_output_tokens: 3500
-      })
-    });
-    const result = await response.json();
-    if (!response.ok) {
-      console.error('OpenAI response error:', result?.error?.type || response.status);
-      return res.status(502).json({ error: 'O serviço de IA não conseguiu concluir a apresentação. Tente novamente.' });
-    }
-    const outputItem = (result.output || []).flatMap(item => item.content || []).find(item => item.type === 'output_text');
-    const outputText = outputItem?.text;
-    if (!outputText) return res.status(502).json({ error: 'A IA retornou uma resposta vazia.' });
-    const presentation = JSON.parse(outputText);
-    const output = z.object({
-      title: z.string().min(1).max(200),
-      slides: z.array(slideSchema).min(4).max(12),
-      sources: z.array(z.object({ title: z.string().min(1).max(240), url: z.string().url() })).max(10)
-    }).safeParse(presentation);
-    if (!output.success) return res.status(502).json({ error: 'A estrutura gerada não passou pela validação.' });
-
-    const searchSources = (result.output || []).filter(item => item.type === 'web_search_call').flatMap(item => item.action?.sources || []);
-    const annotationSources = (outputItem.annotations || []).filter(item => item.type === 'url_citation');
-    const retrieved = [...searchSources, ...annotationSources.map(item => ({ url: item.url || item.url_citation?.url, title: item.title || item.url_citation?.title }))];
-    const normalizeSourceUrl = value => { try { const normalized = new URL(value).href; return normalized.endsWith('/') ? normalized.slice(0, -1) : normalized; } catch { return ''; } };
-    const retrievedByUrl = new Map(retrieved.filter(item => item.url && item.title).map(item => [normalizeSourceUrl(item.url), { title: item.title, url: item.url }]));
-    const verifiedSources = output.data.sources.map((source, index) => ({ ...retrievedByUrl.get(normalizeSourceUrl(source.url)), index })).filter(source => source.title && source.url);
-    const slides = [...output.data.slides];
-    if (verifiedSources.length) {
-      slides.push({
-        label: 'Referências',
-        title: 'Fontes oficiais consultadas',
-        body: verifiedSources.map(source => '[' + (source.index + 1) + '] ' + source.title + '\n' + source.url).join('\n\n'),
-        type: 'content',
-        image: ''
+app.post('/api/research/search', researchLimiter, async (req, res) => {
+  const parsed = researchSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'Informe uma área e um tema válidos para pesquisar.' });
+  const { course, topic } = parsed.data;
+  const query = (topic + ' ' + course).slice(0, 260);
+  const encoded = encodeURIComponent(query);
+  const requests = [
+    fetch('https://api.openalex.org/works?search=' + encoded + '&per-page=6&sort=relevance_score:desc', { signal: AbortSignal.timeout(12000), headers: { 'User-Agent': 'SlideCore/1.0 (academic research)' } }),
+    fetch('https://api.crossref.org/works?query=' + encoded + '&rows=6&select=title,author,published,URL,abstract,type,container-title', { signal: AbortSignal.timeout(12000), headers: { 'User-Agent': 'SlideCore/1.0 (academic research)' } }),
+    fetch('https://pt.wikipedia.org/w/api.php?action=query&list=search&srsearch=' + encodeURIComponent(topic) + '&srlimit=5&format=json&origin=*', { signal: AbortSignal.timeout(10000) })
+  ];
+  const settled = await Promise.allSettled(requests);
+  const results = [];
+  const errors = [];
+  if (settled[0].status === 'fulfilled' && settled[0].value.ok) {
+    const data = await settled[0].value.json();
+    for (const item of data.results || []) {
+      const title = item.title || 'Publicação acadêmica';
+      results.push({
+        title, snippet: openAlexAbstract(item.abstract_inverted_index) || 'Registro acadêmico localizado. Consulte a publicação original para acessar o resumo e os detalhes.',
+        url: item.doi ? 'https://doi.org/' + item.doi.replace(/^https?:\\/\\/doi.org\\//, '') : item.primary_location?.landing_page_url || item.id,
+        source: 'OpenAlex', year: item.publication_year || null, kind: 'academic'
       });
-    } else if (mode === 'assistida') {
-      for (const slide of slides) slide.body = slide.body.replace(/\s\[\d+\]/g, '');
     }
-    return res.json({
-      presentation: { title: output.data.title, slides },
-      sources: verifiedSources.map(({ index, ...source }) => source),
-      model: result.model || process.env.OPENAI_MODEL || 'gpt-6-luna'
-    });
-  } catch (error) {
-    console.error('AI generation failed:', error?.name || 'unknown');
-    return res.status(504).json({ error: 'A geração demorou mais que o esperado. Tente novamente.' });
-  }
-});
+  } else errors.push('OpenAlex indisponível');
+  if (settled[1].status === 'fulfilled' && settled[1].value.ok) {
+    const data = await settled[1].value.json();
+    for (const item of data.message?.items || []) {
+      const title = item.title?.[0];
+      if (!title) continue;
+      const author = (item.author || []).slice(0, 3).map(person => [person.given, person.family].filter(Boolean).join(' ')).join(', ');
+      const year = item.published?.['date-parts']?.[0]?.[0] || null;
+      results.push({
+        title, snippet: cleanText(item.abstract || '') || [author ? 'Autores: ' + author : '', item['container-title']?.[0] || '', year ? 'Ano: ' + year : ''].filter(Boolean).join(' · ') || 'Registro bibliográfico. Consulte a publicação original.',
+        url: item.URL || '', source: 'Crossref', year, kind: 'academic'
+      });
+    }
+  } else errors.push('Crossref indisponível');
+  if (settled[2].status === 'fulfilled' && settled[2].value.ok) {
+    const data = await settled[2].value.json();
+    for (const item of data.query?.search || []) {
+      results.push({
+        title: item.title, snippet: cleanText(item.snippet), url: 'https://pt.wikipedia.org/wiki/' + encodeURIComponent(item.title.replace(/ /g, '_')),
+        source: 'Wikipédia', year: null, kind: 'encyclopedia'
+      });
+    }
+  } else errors.push('Wikipédia indisponível');
 
-const imageLimiter = rateLimit({ windowMs: 60 * 1000, limit: 2, standardHeaders: 'draft-8', legacyHeaders: false });
-const imageRequestSchema = z.object({ prompt: z.string().trim().min(8).max(600) });
-app.post('/api/ai/image', imageLimiter, async (req, res) => {
-  const parsed = imageRequestSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: 'Descreva a imagem em até 600 caracteres.' });
-  if (!process.env.OPENAI_API_KEY) return res.status(503).json({ error: 'A geração de imagens ainda não foi configurada neste ambiente.' });
-  try {
-    const withinQuota = await consumeAiQuota('image', Number(process.env.AI_DAILY_IMAGE_LIMIT || 10));
-    if (!withinQuota) return res.status(429).json({ error: 'O limite diário de geração de imagens foi atingido. Tente novamente amanhã.' });
-    const response = await fetch('https://api.openai.com/v1/images/generations', {
-      method: 'POST',
-      headers: { Authorization: 'Bearer ' + process.env.OPENAI_API_KEY, 'Content-Type': 'application/json' },
-      signal: AbortSignal.timeout(90000),
-      body: JSON.stringify({
-        model: process.env.OPENAI_IMAGE_MODEL || 'gpt-image-2',
-        prompt: 'Crie uma imagem editorial de alta qualidade para ilustrar um slide acadêmico. Tema: ' + parsed.data.prompt + '. Estética premium, composição limpa, iluminação cinematográfica sutil, paleta azul-marinho e ciano, sem palavras, sem letras, sem logotipos, sem marcas d’água. A imagem deve complementar o conteúdo e preservar áreas de respiro.',
-        size: '1536x1024',
-        quality: 'medium',
-        output_format: 'jpeg',
-        n: 1
-      })
-    });
-    const result = await response.json();
-    if (!response.ok) {
-      console.error('OpenAI image error:', result?.error?.type || response.status);
-      return res.status(502).json({ error: 'Não foi possível gerar a imagem. Tente novamente.' });
-    }
-    const encoded = result.data?.[0]?.b64_json;
-    if (!encoded) return res.status(502).json({ error: 'O serviço de imagens retornou um resultado vazio.' });
-    return res.json({ image: 'data:image/jpeg;base64,' + encoded, model: result.model || process.env.OPENAI_IMAGE_MODEL || 'gpt-image-2' });
-  } catch (error) {
-    console.error('Image generation failed:', error?.name || 'unknown');
-    return res.status(504).json({ error: 'A geração da imagem demorou mais que o esperado.' });
-  }
+  const unique = [...new Map(results.filter(item => item.url).map(item => [item.url, item])).values()].slice(0, 12);
+  const officialSearches = /direito|jurídic|processo|penal|constitucional|civil|administrativo/i.test(course + ' ' + topic)
+    ? [
+      { title: 'Legislação federal · Portal Planalto', url: 'https://www.google.com/search?q=' + encodeURIComponent('site:planalto.gov.br ' + topic), source: 'Busca oficial sugerida' },
+      { title: 'Supremo Tribunal Federal', url: 'https://www.google.com/search?q=' + encodeURIComponent('site:portal.stf.jus.br ' + topic), source: 'Busca oficial sugerida' },
+      { title: 'Superior Tribunal de Justiça', url: 'https://www.google.com/search?q=' + encodeURIComponent('site:stj.jus.br ' + topic), source: 'Busca oficial sugerida' },
+      { title: 'Câmara dos Deputados', url: 'https://www.google.com/search?q=' + encodeURIComponent('site:camara.leg.br ' + topic), source: 'Busca oficial sugerida' },
+      { title: 'Senado Federal', url: 'https://www.google.com/search?q=' + encodeURIComponent('site:senado.leg.br ' + topic), source: 'Busca oficial sugerida' }
+    ] : [
+      { title: 'Busca em fontes governamentais', url: 'https://www.google.com/search?q=' + encodeURIComponent('site:gov.br ' + topic), source: 'Busca oficial sugerida' },
+      { title: 'Busca em SciELO', url: 'https://www.google.com/search?q=' + encodeURIComponent('site:scielo.br ' + topic), source: 'Busca acadêmica sugerida' }
+    ];
+  res.json({
+    query, results: unique, suggestedSearches: officialSearches,
+    providers: ['OpenAlex', 'Crossref', 'Wikipédia'],
+    notice: unique.length ? 'Resultados localizados em bases públicas. Abra e confira cada fonte antes de utilizar.' : 'As bases consultadas não retornaram resultados. Use as buscas sugeridas para ampliar a pesquisa.',
+    partial: errors.length > 0, unavailable: errors
+  });
 });
 
 app.get('/api/health', async (_req, res) => {
