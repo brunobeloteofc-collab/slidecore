@@ -533,7 +533,7 @@ function App() {
     const range = selection.getRangeAt(0);
     const container = range.commonAncestorContainer.nodeType === 1 ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement;
     const editor = container?.closest?.('[contenteditable="true"]');
-    if (editor && !range.collapsed) {
+    if (editor) {
       selectionEditorRef.current = editor;
       selectionRange.current = { range: range.cloneRange(), slideIndex: active };
     }
@@ -564,6 +564,7 @@ function App() {
   function formatSelection(command, value = null) {
     const editor = selectionEditorRef.current;
     if (!editor || !restoreTextSelection()) { setNotice('Selecione um trecho do texto no slide antes de aplicar a formatação.'); return; }
+    if (window.getSelection()?.getRangeAt(0)?.collapsed) { setNotice('Selecione um trecho do texto, não apenas o ponto de digitação.'); return; }
     document.execCommand(command, false, value);
     rememberTextSelection();
   }
@@ -571,7 +572,7 @@ function App() {
     const editor = selectionEditorRef.current;
     if (!editor || !restoreTextSelection()) { setNotice('Selecione um trecho do texto no slide antes de alterar sua aparência.'); return; }
     const selection = window.getSelection();
-    if (!selection || !selection.rangeCount || selection.getRangeAt(0).collapsed) return;
+    if (!selection || !selection.rangeCount || selection.getRangeAt(0).collapsed) { setNotice('Selecione um trecho do texto, não apenas o ponto de digitação.'); return; }
     const range = selection.getRangeAt(0);
     const wrapper = document.createElement('span');
     wrapper.style[property] = value;
@@ -819,7 +820,7 @@ function App() {
               <button type="button" title="Lista numerada" aria-label="Lista numerada" onMouseDown={e=>{rememberTextSelection();e.preventDefault()}} onClick={()=>formatSelection('insertOrderedList')}><span>1≡</span></button>
             </div>
             <div className="visual-library"><span className="visual-library-title">Ícones e elementos rápidos</span><div className="visual-library-items">
-              {['⚖️','📚','🔍','⚖','🏛️','📌','💡','⭐','✓','✦','➜','→','●','◆','▲','⬟','🧬','🫀','🧠','🔬','🦠','⚛️','🌍','📊','📈','🧪','💻','🤖','🏢','👥','🗓️','⏳'].map((symbol,i)=><button type="button" key={i} title={'Inserir '+symbol} onMouseDown={e=>e.preventDefault()} onClick={()=>{const editor=document.getElementById('slide-rich-body');if(!editor)return;editor.focus();document.execCommand('insertText',false,symbol+' ');changeBodyHtml(editor.innerHTML)}}>{symbol}</button>)}
+              {['⚖️','📚','🔍','⚖','🏛️','📌','💡','⭐','✓','✦','➜','→','●','◆','▲','⬟','🧬','🫀','🧠','🔬','🦠','⚛️','🌍','📊','📈','🧪','💻','🤖','🏢','👥','🗓️','⏳'].map((symbol,i)=><button type="button" key={i} title={'Inserir '+symbol} onMouseDown={e=>e.preventDefault()} onClick={()=>{const editor=selectionEditorRef.current||document.getElementById('slide-rich-body');if(!editor||!restoreTextSelection()){setNotice('Selecione um ponto ou trecho do texto no slide para inserir o elemento.');return;}document.execCommand('insertText',false,symbol+' ');rememberTextSelection()}}>{symbol}</button>)}
             </div><small>Toque em um elemento para inseri-lo no texto do slide. Você também pode copiar e colar imagens no editor.</small></div>
           </section>
         </section>
