@@ -111,9 +111,18 @@ const aiOutputSchema = {
         required: ['label', 'title', 'body', 'type'],
         additionalProperties: false
       }
+    },
+    sources: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: { title: { type: 'string' }, url: { type: 'string' } },
+        required: ['title', 'url'],
+        additionalProperties: false
+      }
     }
   },
-  required: ['title', 'slides'],
+  required: ['title', 'slides', 'sources'],
   additionalProperties: false
 };
 
@@ -124,12 +133,13 @@ app.post('/api/ai/structure', aiLimiter, async (req, res) => {
   const { course, topic, mode, content, slideCount } = parsed.data;
   if (mode === 'meu-conteudo' && !content.trim()) return res.status(400).json({ error: 'Cole seu conteúdo antes de solicitar a organização.' });
 
-  const instructions = `Você é o assistente acadêmico do SlideCore. Responda em português brasileiro e produza uma estrutura clara de apresentação com exatamente ${slideCount} slides, incluindo capa e conclusão.
-Curso/área: ${course}. Tema: ${topic}. Modo: ${mode}.
-Se o modo for meu-conteudo, use o texto fornecido como fonte principal: reorganize, resuma e melhore a clareza sem acrescentar fatos externos. Preserve ressalvas e não altere o sentido.
-Se o modo for assistida, desenvolva uma sequência didática introdutória e indique conceitos centrais, sem fingir pesquisa bibliográfica.
-REGRA JURÍDICA: nunca invente artigos de lei, súmulas, julgados, números de processos, doutrina, citações ou referências. Não atribua entendimento a tribunais sem fonte verificável. Quando uma afirmação depender de legislação ou jurisprudência vigente, sinalize no texto do slide que a referência deve ser conferida em fonte oficial. Não crie citações bibliográficas.
-Cada slide deve ter um título objetivo e um corpo curto, próprio para projeção, com no máximo 65 palavras. Use tipos de layout variados quando fizer sentido. Não inclua markdown nem texto fora do JSON.`;
+  const instructions = `Você é o assistente acadêmico do SlideCore. Responda em português brasileiro.
+Crie uma apresentação com exatamente ${slideCount} slides, incluindo capa e conclusão.
+Área: ${course}. Tema: ${topic}. Modo: ${mode}.
+Se modo=meu-conteudo: reorganize e resuma somente o material enviado, sem acrescentar fatos externos; sources deve ser um array vazio.
+Se modo=assistida: pesquise antes de redigir. Use prioritariamente legislação e páginas oficiais brasileiras, tribunais e órgãos públicos. Só cite fontes realmente consultadas pela ferramenta de busca. Inclua no array sources apenas título e URL exatos retornados pela busca. Use marcadores [1], [2] nos slides quando uma afirmação depender da fonte correspondente. Se não encontrar fonte oficial adequada, não invente: escreva que a referência precisa ser conferida e deixe sources vazio.
+REGRA JURÍDICA: jamais invente artigos, súmulas, julgados, números de processos, doutrina, citações ou referências bibliográficas. Não atribua entendimento a tribunais sem fonte. Distinga lei vigente, entendimento jurisprudencial e explicação didática.
+Cada slide deve ter título objetivo e corpo com no máximo 65 palavras. Varie os layouts quando fizer sentido. Não inclua markdown nem texto fora do JSON.`;
 
   try {
     const response = await fetch('https://api.openai.com/v1/responses', {
@@ -139,25 +149,61 @@ Cada slide deve ter um título objetivo e um corpo curto, próprio para projeç�
       body: JSON.stringify({
         model: process.env.OPENAI_MODEL || 'gpt-6-luna',
         instructions,
-        input: mode === 'meu-conteudo' ? content : 'Crie a apresentação solicitada com base no tema, área e instruções.' ,
+        input: mode === 'meu-conteudo'
+          ? content
+          : 'Pesquise e desenvolva uma apresentação acadêmica sobre ' + topic + ' na área de ' + course + '.',
+        ...(mode === 'assistida' ? {
+          tools: [{
+            type: 'web_search',
+            search_context_size: 'medium',
+            filters: { allowed_domains: ['planalto.gov.br', 'gov.br', 'stf.jus.br', 'stj.jus.br', 'cnj.jus.br', 'camara.leg.br', 'senado.leg.br', 'tjsp.jus.br', 'tst.jus.br'] }
+          }],
+          tool_choice: 'auto',
+          include: ['web_search_call.action.sources']
+        } : {}),
         text: { format: { type: 'json_schema', name: 'slidecore_presentation', strict: true, schema: aiOutputSchema } },
-        max_output_tokens: 3000
+        max_output_tokens: 3500
       })
+    });
     });
     const result = await response.json();
     if (!response.ok) {
       console.error('OpenAI response error:', result?.error?.type || response.status);
       return res.status(502).json({ error: 'O serviço de IA não conseguiu concluir a apresentação. Tente novamente.' });
     }
-    const outputText = (result.output || []).flatMap(item => item.content || []).find(item => item.type === 'output_text')?.text;
+    const outputItem = (result.output || []).flatMap(item => item.content || []).find(item => item.type === 'output_text');
+    const outputText = outputItem?.text;
     if (!outputText) return res.status(502).json({ error: 'A IA retornou uma resposta vazia.' });
     const presentation = JSON.parse(outputText);
     const output = z.object({
       title: z.string().min(1).max(200),
-      slides: z.array(slideSchema).min(4).max(12)
+      slides: z.array(slideSchema).min(4).max(12),
+      sources: z.array(z.object({ title: z.string().min(1).max(240), url: z.string().url() })).max(10)
     }).safeParse(presentation);
     if (!output.success) return res.status(502).json({ error: 'A estrutura gerada não passou pela validação.' });
-    return res.json({ presentation: output.data, model: result.model || process.env.OPENAI_MODEL || 'gpt-6-luna' });
+
+    const searchSources = (result.output || []).filter(item => item.type === 'web_search_call').flatMap(item => item.action?.sources || []);
+    const annotationSources = (outputItem.annotations || []).filter(item => item.type === 'url_citation');
+    const retrieved = [...searchSources, ...annotationSources.map(item => ({ url: item.url || item.url_citation?.url, title: item.title || item.url_citation?.title }))];
+    const retrievedByUrl = new Map(retrieved.filter(item => item.url && item.title).map(item => [item.url, { title: item.title, url: item.url }]));
+    const verifiedSources = output.data.sources.filter(source => retrievedByUrl.has(source.url)).map(source => retrievedByUrl.get(source.url));
+    const slides = [...output.data.slides];
+    if (verifiedSources.length) {
+      slides.push({
+        label: 'Referências',
+        title: 'Fontes oficiais consultadas',
+        body: verifiedSources.map((source, index) => '[' + (index + 1) + '] ' + source.title + '\n' + source.url).join('\n\n'),
+        type: 'content',
+        image: ''
+      });
+    } else if (mode === 'assistida') {
+      for (const slide of slides) slide.body = slide.body.replace(/\s\[\d+\]/g, '');
+    }
+    return res.json({
+      presentation: { title: output.data.title, slides },
+      sources: verifiedSources,
+      model: result.model || process.env.OPENAI_MODEL || 'gpt-6-luna'
+    });
   } catch (error) {
     console.error('AI generation failed:', error?.name || 'unknown');
     return res.status(504).json({ error: 'A geração demorou mais que o esperado. Tente novamente.' });
