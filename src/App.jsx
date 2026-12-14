@@ -650,7 +650,51 @@ function App() {
       pdf.setTextColor(195, 209, 229);
       pdf.setFont(type === 'quote' ? 'times' : 'helvetica', type === 'quote' ? 'italic' : 'normal');
       pdf.setFontSize(type === 'timeline' ? 14 : type === 'quote' ? 19 : 15);
-      if (type === 'mindmap') {
+      const visualNodes=(slide.body||'').split('\n').filter(Boolean).slice(0,6);
+      if(type==='process'||type==='agenda'){
+        const gap=0.16, count=Math.max(1,visualNodes.length), w=(11.2-gap*(count-1))/count;
+        visualNodes.forEach((node,i)=>{
+          const x=.7+i*(w+gap), y=3.55+(i%2)*.18;
+          page.addShape(pptx.ShapeType.rect,{x,y,w,h:2.05,line:{color:deckAccent,width:1.2},fill:{color:i%2?'10243B':'173957'}});
+          page.addText(String(i+1).padStart(2,'0'),{x:x+.16,y:y+.15,w:w-.3,h:.48,fontFace:'Aptos Display',fontSize:25,bold:true,color:deckAccent,margin:0});
+          page.addText(node,{x:x+.16,y:y+.82,w:w-.3,h:.92,fontFace:'Aptos',fontSize:13,bold:true,color:deckText,fit:'shrink',margin:.02,valign:'mid'});
+          if(i<count-1)page.addText('→',{x:x+w-.02,y:y+.72,w:gap+.05,h:.3,fontSize:17,bold:true,color:deckAccent,margin:0,align:'center'});
+        });
+      } else if(type==='infographic'||type==='cards'){
+        const cols=visualNodes.length===4?2:3, rows=Math.ceil(visualNodes.length/cols), gap=.18, w=(11.2-gap*(cols-1))/cols, h=(2.3-gap*(rows-1))/rows;
+        visualNodes.forEach((node,i)=>{
+          const col=i%cols,row=Math.floor(i/cols),x=.7+col*(w+gap),y=3.45+row*(h+gap);
+          page.addShape(pptx.ShapeType.rect,{x,y,w,h,line:{color:deckAccent,width:i===0?2:1},fill:{color:i===0?'173957':'10243B'}});
+          page.addText(String(i+1).padStart(2,'0'),{x:x+.14,y:y+.1,w:w-.28,h:.42,fontSize:22,bold:true,color:deckAccent,margin:0});
+          page.addText(node,{x:x+.14,y:y+.68,w:w-.28,h:h-.8,fontSize:13,bold:true,color:deckText,fit:'shrink',margin:.02,valign:'mid'});
+        });
+      } else if(type==='radial'||type==='mindmap'){
+        const cx=6.25,cy=4.65;
+        page.addShape(pptx.ShapeType.ellipse,{x:cx-.82,y:cy-.55,w:1.64,h:1.1,line:{color:deckAccent,width:2},fill:{color:'173957'}});
+        page.addText((slide.title||'TEMA').slice(0,38),{x:cx-.7,y:cy-.3,w:1.4,h:.6,fontSize:11,bold:true,color:deckText,fit:'shrink',align:'center',valign:'mid',margin:.02});
+        visualNodes.forEach((node,i)=>{
+          const angle=(Math.PI*2*i)/Math.max(visualNodes.length,1)-Math.PI/2;
+          const x=cx+Math.cos(angle)*3.65-.92,y=cy+Math.sin(angle)*1.35-.42;
+          page.addShape(pptx.ShapeType.line,{x:cx,y:cy,w:x+.92-cx,h:y+.42-cy,line:{color:deckAccent,width:1.1,transparency:15}});
+          page.addShape(pptx.ShapeType.roundRect,{x,y,w:1.84,h:.84,line:{color:deckAccent,width:1},fill:{color:'10243B'}});
+          page.addText(node,{x:x+.1,y:y+.1,w:1.64,h:.64,fontSize:11,bold:true,color:deckText,fit:'shrink',align:'center',valign:'mid',margin:.02});
+        });
+      } else if(type==='poster'||type==='editorial'){
+        visualNodes.forEach((node,i)=>{
+          page.addText(String(i+1).padStart(2,'0'),{x:.8,y:3.45+i*.52,w:.7,h:.42,fontSize:23,bold:true,color:deckAccent,margin:0});
+          page.addText(node,{x:1.7,y:3.48+i*.52,w:9.8,h:.42,fontSize:18-i,bold:i===0,color:deckText,fit:'shrink',margin:0});
+          if(i<visualNodes.length-1)page.addShape(pptx.ShapeType.line,{x:1.7,y:3.95+i*.52,w:9.4,h:0,line:{color:deckAccent,transparency:55,width:.7}});
+        });
+      } else if(type==='chart'&&slide.chartData?.length>=2){
+        const max=Math.max(...slide.chartData.map(d=>d.value),1);
+        slide.chartData.slice(0,6).forEach((d,i)=>{
+          const y=3.48+i*.39,w=Math.max(.05,Math.min(6.4,Number(d.value)/max*6.4));
+          page.addText(String(d.label),{x:.72,y,w:2.55,h:.25,fontSize:10,color:deckText,fit:'shrink',margin:0});
+          page.addShape(pptx.ShapeType.rect,{x:3.4,y:y+.03,w:6.6,h:.18,line:{color:deckAccent,transparency:100},fill:{color:'173957'}});
+          page.addShape(pptx.ShapeType.rect,{x:3.4,y:y+.03,w,h:.18,line:{color:deckAccent,transparency:100},fill:{color:deckAccent}});
+          page.addText(String(d.value),{x:10.2,y,w:1.2,h:.25,fontSize:10,bold:true,color:deckText,margin:0});
+        });
+      } else if (type === 'mindmap') {
         const nodes = (slide.body || '').split('\n').filter(Boolean).slice(0,6);
         const cols = 3, gap = 12, boxW = (pageW - 120 - gap * 2) / cols, boxH = 76;
         nodes.forEach((node, i) => {
