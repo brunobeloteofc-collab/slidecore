@@ -1,67 +1,53 @@
 # Política de Privacidade do SlideCore
-**RASCUNHO PARA REVISÃO JURÍDICA. NÃO PUBLICAR SEM PREENCHER OS CAMPOS ENTRE COLCHETES.**
+**RASCUNHO. NÃO PUBLICAR SEM PREENCHER IDENTIFICAÇÃO E CONTATO DO CONTROLADOR E VALIDAR COM A OPERAÇÃO REAL.**
 
 Última revisão: 14 de dezembro de 2026.
 
-## 1. Quem é responsável
-O SlideCore é operado por **[NOME/RAZÃO SOCIAL DO CONTROLADOR]**, responsável pelo tratamento dos dados pessoais descritos nesta política.
-
-Contato para privacidade e exercício de direitos: **[E-MAIL DE CONTATO]**.  
-Endereço do controlador: **[ENDEREÇO OU DOMICÍLIO PROFISSIONAL]**.
+## 1. Controlador e contato
+O SlideCore é operado por **[NOME COMPLETO OU RAZÃO SOCIAL DO CONTROLADOR]**.
+Canal para privacidade e exercício de direitos: **[E-MAIL PÚBLICO DE CONTATO]**.
+Endereço profissional ou domicílio para comunicações formais: **[PREENCHER, SE APLICÁVEL]**.
 
 ## 2. Dados tratados
-Dependendo dos recursos utilizados, o SlideCore pode tratar:
-- Dados de conta: nome, e-mail e hash criptográfico da senha. A senha em texto puro não deve ser armazenada.
-- Dados de projeto: títulos, textos, slides, imagens, área de estudo, preferências visuais e backups enviados.
-- Dados técnicos e de segurança: endereço IP, registros de acesso, eventos de erro e informações básicas do navegador.
-- Dados enviados voluntariamente em prompts e arquivos quando o usuário aciona recursos de IA.
+Ao criar uma conta, o SlideCore trata nome, endereço de e-mail, hash da senha, data de criação e registro da versão/data de aceite dos Termos de Uso. A senha em texto puro não é armazenada.
+A plataforma mantém contadores agregados de uso diário dos recursos de IA, sem associá-los à conta individual.
+Dados técnicos, como endereço IP, navegador, horário e registros de acesso, podem ser tratados pela infraestrutura de hospedagem e pelos mecanismos de segurança e limitação de requisições.
+Quando o usuário aciona recursos de IA, o tema, o texto fornecido e/ou o prompt de imagem são enviados à OpenAI para processar a solicitação.
 
-Rascunhos sem conta são armazenados localmente no navegador do dispositivo. Projetos sincronizados são armazenados no banco de dados do serviço.
+## 3. Apresentações e backups
+As apresentações são temporárias e mantidas em memória no navegador durante a sessão. O SlideCore não salva slides, textos, imagens ou projetos no banco de dados, não oferece biblioteca em nuvem e não grava apresentações no armazenamento persistente do navegador.
+Após exportar PDF ou PowerPoint, o usuário deve confirmar expressamente a ciência sobre a perda dos dados. Pode baixar um backup JSON ou prosseguir sem backup. Ao confirmar, a apresentação é descartada da sessão. Ao fechar a aba ou encerrar a sessão, o conteúdo não é recuperável pelo SlideCore.
+O backup é gerado localmente e baixado pelo próprio usuário. O SlideCore não recebe nem armazena esse arquivo.
 
-## 3. Finalidades e bases legais
-Os dados podem ser tratados para criar e manter contas, autenticar usuários, sincronizar projetos, executar recursos solicitados, proteger a plataforma, prevenir abuso e cumprir obrigações legais.
+## 4. Finalidades e bases legais
+Os dados de conta são tratados para criar e administrar a conta, autenticar o usuário, registrar o aceite contratual, permitir exclusão da conta e proteger a plataforma. Dados técnicos podem ser utilizados para segurança, prevenção de abuso e funcionamento do serviço.
+As bases legais aplicáveis devem ser confirmadas pelo controlador e documentadas conforme cada finalidade, incluindo execução de contrato, cumprimento de obrigação legal e legítimo interesse, quando cabíveis.
 
-As bases legais aplicáveis devem ser definidas e documentadas pelo controlador conforme cada operação, incluindo execução de contrato, legítimo interesse, consentimento quando necessário e cumprimento de obrigação legal ou regulatória.
+## 5. Inteligência artificial e compartilhamento
+Quando o usuário solicita geração ou organização por IA, o conteúdo necessário ao pedido é transmitido à OpenAI por sua API. A API de respostas é chamada com `store: false`; isso não significa ausência absoluta de tratamento ou retenção pelo fornecedor. Aplicam-se também os termos, políticas de privacidade, controles de retenção e condições contratuais da OpenAI.
+A Render fornece hospedagem da aplicação e banco de dados. Esses fornecedores podem tratar dados técnicos e dados necessários à prestação dos serviços, conforme seus próprios termos e políticas.
+Podem ocorrer operações de tratamento fora do Brasil. O controlador deve confirmar os países envolvidos e as salvaguardas legais aplicáveis à transferência internacional antes da publicação.
 
-## 4. Recursos de inteligência artificial
-Quando o usuário solicita geração ou organização por IA, o conteúdo necessário ao pedido é enviado à OpenAI por meio de sua API. A geração de imagens também envia o prompt correspondente ao provedor.
+## 6. Armazenamento e retenção
+Os dados cadastrais permanecem no banco enquanto a conta existir, salvo exclusões e prazos de conservação exigidos por lei. O usuário pode excluir sua conta pela própria interface. A exclusão remove o registro cadastral do banco operacional.
+O banco atualmente planejado utiliza o plano gratuito do Render Postgres, que expira 30 dias após sua criação. Portanto, a continuidade e a disponibilidade dos dados de conta não são garantidas nesse ambiente de testes. O controlador deve migrar para uma base com retenção adequada antes de depender do serviço como produção permanente.
+Os contadores agregados de uso da IA não identificam usuários individualmente. Prazo de retenção e rotina de descarte deverão ser definidos e implementados pelo controlador.
 
-O SlideCore configura a API de respostas para não armazenar a resposta da geração (store: false), mas isso não substitui a análise dos termos, políticas de retenção, registros de segurança e condições contratuais do provedor.
+## 7. Direitos dos titulares
+Nos termos da LGPD, o titular pode solicitar confirmação do tratamento, acesso, correção, anonimização, bloqueio, eliminação, informação sobre compartilhamento e demais direitos aplicáveis. As solicitações devem ser encaminhadas ao canal de contato indicado nesta política.
 
-Não envie dados pessoais sensíveis, informações sigilosas, dados de clientes, documentos protegidos por segredo profissional ou conteúdo de terceiros sem autorização.
+## 8. Segurança
+A plataforma utiliza hash de senhas, tokens de autenticação, validação de entradas, limitação de requisições, cabeçalhos de segurança e controles de acesso. Nenhum sistema é absolutamente imune a incidentes. O controlador deverá manter procedimento de resposta e cumprir as obrigações legais de comunicação quando aplicáveis.
 
-## 5. Compartilhamento e operadores
-Para operar a plataforma, os dados poderão ser processados por fornecedores de hospedagem, banco de dados, infraestrutura e inteligência artificial, estritamente conforme a configuração contratual aplicável.
-
-Fornecedores inicialmente previstos:
-- Render: hospedagem da aplicação e banco de dados.
-- OpenAI: processamento de prompts e geração de conteúdo/imagens quando acionados pelo usuário.
-
-A lista definitiva, os países de processamento, as salvaguardas de transferência internacional e os prazos de retenção devem ser confirmados antes da publicação.
-
-## 6. Armazenamento e segurança
-São adotadas medidas técnicas como hash de senhas, autenticação por token, controle de acesso por usuário, limitação de requisições, proteção de cabeçalhos e validação de dados.
-
-Nenhum sistema é absolutamente imune a incidentes. O controlador deverá manter procedimento de resposta a incidentes e cumprir as obrigações legais de comunicação quando aplicáveis.
-
-## 7. Retenção e exclusão
-Os dados de conta e projetos são mantidos enquanto necessários à prestação do serviço, à segurança e ao cumprimento de obrigações legais. Prazos específicos de retenção e descarte devem ser definidos pelo controlador.
-
-O usuário pode solicitar informações, correção ou exclusão pelo contato de privacidade indicado nesta política, observadas as hipóteses legais de conservação.
-
-## 8. Direitos do titular
-Nos termos da LGPD, o titular poderá exercer os direitos aplicáveis, incluindo confirmação de tratamento, acesso, correção, anonimização, bloqueio, eliminação, portabilidade quando cabível, informação sobre compartilhamento e revogação de consentimento quando essa for a base legal.
-
-## 9. Armazenamento local
-O SlideCore utiliza o armazenamento local do navegador para manter rascunhos e, quando o usuário entra em uma conta, um token de sessão. Limpar os dados do navegador pode remover rascunhos locais. O usuário deve utilizar a função de backup para preservar cópias próprias.
+## 9. Recomendações ao usuário
+Não envie dados pessoais sensíveis, dados de clientes, documentos protegidos por sigilo profissional, segredos ou conteúdo de terceiros sem autorização. Revise o material gerado por IA e mantenha sob sua responsabilidade os backups baixados.
 
 ## 10. Alterações
-Esta política poderá ser atualizada. A versão vigente deverá indicar a data da última revisão.
+A versão vigente deverá indicar a data da última atualização.
 
-## 11. Pendências antes da publicação
-- Identificar corretamente o controlador e seus dados de contato.
-- Confirmar contratos e papéis de Render e OpenAI.
-- Confirmar países de tratamento e salvaguardas de transferência internacional.
-- Definir prazos de retenção e procedimento de exclusão.
-- Definir canal operacional para solicitações LGPD e incidentes.
-- Revisar o texto com profissional jurídico e adequá-lo à operação efetiva.
+## Pendências obrigatórias antes da publicação
+- Preencher nome/razão social e canal público de contato do controlador.
+- Confirmar endereço ou domicílio para comunicações formais.
+- Confirmar contratos, papéis, países de tratamento e salvaguardas de Render e OpenAI.
+- Definir retenção dos contadores técnicos e plano de continuidade do banco de contas.
+- Revisar o documento com profissional jurídico e adequá-lo à operação efetiva.
