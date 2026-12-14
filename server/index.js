@@ -303,42 +303,61 @@ app.post('/api/research/search', researchLimiter, async (req, res) => {
 app.get('/api/research/images', researchLimiter, async (req, res) => {
   const query = String(req.query.q || '').trim().slice(0, 180);
   if (query.length < 2) return res.status(400).json({ error: 'Informe um termo de pesquisa com pelo menos 2 caracteres.' });
+  const normalized = query.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const visualQueries = [];
+  if (/dolo|culpa|crime|penal|criminal|injusto|ilicitude|tipicidade|reprovabilidade/.test(normalized)) {
+    visualQueries.push('scales of justice courtroom', 'law enforcement handcuffs evidence', 'criminal law gavel justice');
+    if (/dolo|culpa/.test(normalized)) visualQueries.unshift('intent negligence conceptual illustration');
+  } else if (/tribunal|ju[ií]z|advocacia|direito|juridic|justica|processo/.test(normalized)) {
+    visualQueries.push('scales of justice courthouse', 'courtroom judge gavel', 'law books justice statue');
+  } else {
+    visualQueries.push(query + ' conceptual illustration', query + ' scientific concept illustration', query + ' visual metaphor');
+  }
+  const blocked = /\b(pdf|book|ebook|thesis|dissertation|document|manuscript|cover|report|constitution|essay|journal|article|scan|page|poster|presentation|slide|text|newspaper|screenshot)\b/i;
   try {
-    const params = new URLSearchParams({
-      action: 'query', generator: 'search', gsrsearch: query,
-      gsrnamespace: '6', gsrlimit: '30', prop: 'imageinfo',
-      iiprop: 'url|extmetadata', iiurlwidth: '640',
-      iiextmetadatafilter: 'LicenseShortName|Artist|Credit|LicenseUrl',
-      format: 'json', origin: '*'
-    });
-    const response = await fetch('https://commons.wikimedia.org/w/api.php?' + params, {
-      signal: AbortSignal.timeout(12000),
-      headers: { 'User-Agent': 'SlideCore/1.0 (free academic image search)' }
-    });
-    if (!response.ok) throw new Error('Wikimedia Commons indisponível.');
-    const data = await response.json();
-    const results = Object.values(data.query?.pages || {}).map(page => {
+    const batches = await Promise.all(visualQueries.slice(0, 4).map(async term => {
+      const params = new URLSearchParams({
+        action: 'query', generator: 'search', gsrsearch: term,
+        gsrnamespace: '6', gsrlimit: '18', prop: 'imageinfo',
+        iiprop: 'url|extmetadata', iiurlwidth: '720',
+        iiextmetadatafilter: 'LicenseShortName|Artist|Credit|LicenseUrl|ObjectName|ImageDescription',
+        format: 'json', origin: '*'
+      });
+      const response = await fetch('https://commons.wikimedia.org/w/api.php?' + params, {
+        signal: AbortSignal.timeout(12000),
+        headers: { 'User-Agent': 'SlideCore/1.0 (conceptual academic image search)' }
+      });
+      if (!response.ok) return [];
+      const data = await response.json();
+      return Object.values(data.query?.pages || {});
+    }));
+    const seen = new Set();
+    const results = batches.flat().map(page => {
+      if (seen.has(page.pageid)) return null;
+      seen.add(page.pageid);
       const info = page.imageinfo?.[0];
       const meta = info?.extmetadata || {};
       const license = cleanText(meta.LicenseShortName?.value || '');
       const allowed = /public domain|cc0|cc by(?:-sa)?(?:\s|$)/i.test(license);
-      if (!info?.thumburl || !info?.descriptionurl || !allowed) return null;
+      const title = cleanText(page.title.replace(/^File:/, ''));
+      const description = cleanText(meta.ImageDescription?.value || '');
+      if (!info?.thumburl || !info?.descriptionurl || !allowed || blocked.test(title) || blocked.test(description)) return null;
       return {
-        title: page.title.replace(/^File:/, ''),
-        thumb: info.thumburl,
-        page: info.descriptionurl,
-        license,
+        title, thumb: info.thumburl, page: info.descriptionurl, license,
         licenseUrl: meta.LicenseUrl?.value || '',
-        artist: cleanText(meta.Artist?.value || meta.Credit?.value || '').slice(0, 220)
+        artist: cleanText(meta.Artist?.value || meta.Credit?.value || '').slice(0, 220),
+        kind: 'reference', visualQuery: 'Imagem conceitual / referência visual'
       };
-    }).filter(Boolean);
-    res.json({ results, provider: 'Wikimedia Commons', notice: 'Confira os termos específicos na página de cada arquivo.' });
+    }).filter(Boolean).slice(0, 30);
+    res.json({
+      results, provider: 'Wikimedia Commons',
+      notice: 'Priorize fotografias, ilustrações e símbolos visuais. Capas, documentos e páginas de texto são filtrados. Confira a licença de cada arquivo.'
+    });
   } catch (error) {
     console.error('SlideCore image search:', error?.message || error);
     res.status(502).json({ error: 'A pesquisa de imagens está temporariamente indisponível.' });
   }
 });
-
 
 app.get('/api/ai/status', (_req, res) => {
   res.json({
