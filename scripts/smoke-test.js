@@ -55,43 +55,13 @@ try {
   const token = login.data.token;
   const headers = { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' };
 
-  const created = await request('/api/projects', {
-    method: 'POST', headers,
-    body: JSON.stringify({
-      title: 'Projeto de teste',
-      course: 'Direito Penal',
-      topic: 'Teoria do Crime',
-      accent: '42D9F5',
-      slides: [{ label: 'Capa', title: 'Teste', body: 'Conteúdo', type: 'cover' }]
-    })
-  });
-  assert.equal(created.response.status, 201);
-  const projectId = created.data.project.id;
-
-  const listed = await request('/api/projects', { headers });
-  assert.equal(listed.response.status, 200);
-  assert.equal(listed.data.projects.length, 1);
-
-  const updated = await request('/api/projects/' + projectId, {
-    method: 'PUT', headers,
-    body: JSON.stringify({
-      title: 'Projeto atualizado',
-      course: 'Direito Penal',
-      topic: 'Teoria do Crime',
-      accent: '6D8CFF',
-      slides: [{ label: 'Capa', title: 'Atualizado', body: 'Texto novo', type: 'cover' }]
-    })
-  });
-  assert.equal(updated.response.status, 200);
-  assert.equal(updated.data.project.title, 'Projeto atualizado');
-
-  const removed = await request('/api/projects/' + projectId, { method: 'DELETE', headers });
-  assert.equal(removed.response.status, 204);
+  const projectsEndpoint = await request('/api/projects', { headers });
+  assert.equal(projectsEndpoint.response.status, 404, 'Presentation storage API must not exist');
 
   const deletedAccount = await request('/api/auth/me', { method: 'DELETE', headers });
   assert.equal(deletedAccount.response.status, 204);
 
-  console.log('API integration smoke test passed: health, register, login, project CRUD and account deletion.');
+  console.log('API integration smoke test passed: health, register, login, no presentation storage and account deletion.');
 } catch (error) {
   console.error(serverOutput);
   throw error;
