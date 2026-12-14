@@ -71,7 +71,6 @@ A Política de Privacidade e os Termos de Uso estão em preparação. Os dados d
 O arquivo `render.yaml` descreve um serviço web Node e um banco PostgreSQL. O serviço web e o PostgreSQL estão configurados no plano gratuito (`plan: free`). A sincronização inicial do Blueprint ainda não foi aplicada. Atenção: o serviço web gratuito entra em suspensão após 15 minutos sem tráfego e pode levar cerca de um minuto para voltar. O PostgreSQL gratuito tem limite de 1 GB, não oferece backups e expira 30 dias após a criação; portanto, é adequado para testes e validação, não para guardar dados permanentes.
 
 Configure os segredos no Render Dashboard:
-- `OPENAI_API_KEY`: chave da plataforma OpenAI, necessária para ativar a geração assistida.
 - `JWT_SECRET`: gerado pelo próprio Render no Blueprint.
 - `DATABASE_URL`: conectado automaticamente ao PostgreSQL pelo Blueprint.
 
@@ -82,7 +81,7 @@ Nunca coloque segredos em commits ou no frontend.
 - O banco, a API e a autenticação estão implementados no código, mas dependem do deploy e da configuração de ambiente para funcionar em produção.
 - A conta usa senha e token JWT; verificação de e-mail, recuperação de senha e login Google ainda não foram implementados.
 - A pesquisa utiliza APIs públicas de terceiros, sujeitas a disponibilidade, limites e políticas próprias. Não há geração por IA nesta versão.
-- A geração de imagens por IA e a biblioteca completa de modelos visuais ainda estão em desenvolvimento.
+A geração automática de imagens está desativada; o usuário pode enviar imagens próprias.
 - As apresentações existem apenas em memória durante a sessão. Ao confirmar a ciência após a exportação, o conteúdo é descartado; fechar a aba ou sair da conta também encerra o rascunho. O backup manual é a única forma de preservar o trabalho.
 - Ainda são necessários testes funcionais de ponta a ponta e conferência visual dos arquivos exportados.
 
