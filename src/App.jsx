@@ -428,7 +428,7 @@ function App() {
         </div>
         {mode==='meu-conteudo' && <textarea className="content-input" value={content} onChange={e=>setContent(e.target.value)} placeholder="Cole aqui seu texto, anotações ou material de estudo..."/>}
         <button className="primary-btn full-btn" onClick={generate} disabled={isGenerating}>{isGenerating ? 'Criando sua estrutura...' : 'Montar estrutura dos slides'} <ArrowRight size={18}/></button>
-        <p className="privacy-note"><ShieldCheck size={14}/> Você mantém o controle e poderá revisar cada informação.</p>
+        <p className="privacy-note"><ShieldCheck size={14}/> Você mantém o controle e poderá revisar cada informação.</p><p className="legal-note">Na criação assistida, fontes oficiais podem ser consultadas e incluídas em um slide de referências. Confira os links e a vigência das normas antes de apresentar.</p>
       </div>
     </main>}
 
