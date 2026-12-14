@@ -50,9 +50,17 @@ function App() {
   useEffect(() => { localStorage.removeItem('slidecore-project-v1'); }, []);
 
   useEffect(() => {
-    const discardOnExit = () => { setSlides([]); setContent(''); setTopic(''); setProjectName('Minha apresentação'); };
+    const discardOnExit = () => {
+      setSlides([]); setContent(''); setTopic(''); setProjectName('Minha apresentação');
+      localStorage.removeItem('slidecore-project-v1');
+    };
+    const discardOnRestore = event => { if (event.persisted) discardPresentation(); };
     window.addEventListener('pagehide', discardOnExit);
-    return () => window.removeEventListener('pagehide', discardOnExit);
+    window.addEventListener('pageshow', discardOnRestore);
+    return () => {
+      window.removeEventListener('pagehide', discardOnExit);
+      window.removeEventListener('pageshow', discardOnRestore);
+    };
   }, []);
 
   const current = slides[active] || slides[0];
@@ -189,14 +197,18 @@ function App() {
     setAccent('42D9F5'); setShowBackupPrompt(false); setAcknowledgedDataLoss(false); setScreen('home');
   }
 
-  function exportProjectBackup() {
+  function exportProjectBackup(discardAfterDownload = true) {
     const data = { format: 'slidecore-project', version: 1, projectName, course, topic, accent, slides, exportedAt: new Date().toISOString() };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a'); a.href = url; a.download = 'slidecore-backup-emergencia.json'; a.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    discardPresentation();
-    setNotice('Backup exportado. A apresentação temporária foi descartada desta sessão.');
+    if (discardAfterDownload) {
+      discardPresentation();
+      setNotice('Backup exportado. A apresentação temporária foi descartada desta sessão.');
+    } else {
+      setNotice('Backup baixado. A apresentação continua apenas nesta sessão até a confirmação de descarte ou o encerramento.');
+    }
   }
   function importProjectBackup(event) {
     const file = event.target.files?.[0];
@@ -456,7 +468,7 @@ function App() {
     </main>}
 
     {screen === 'editor' && <main className="editor-shell">
-      <div className="editor-top"><button className="brand compact" onClick={()=>setScreen('home')}><span className="brand-mark"><Layers3 size={18}/></span><span className="brand-word">slidecore<span className="brand-dot">.</span><small>BY BRUNO BELOTE</small></span></button><div className="editor-doc"><span className="save-indicator"/> {projectName} <small>Projeto temporário · não salvo automaticamente</small></div><div className="editor-actions"><input id="project-import" type="file" accept="application/json,.json" hidden onChange={importProjectBackup}/><button className="ghost-btn" onClick={()=>document.getElementById('project-import')?.click()}>Abrir backup</button><button className="ghost-btn" onClick={exportProjectBackup}>Backup</button><button className="ghost-btn" onClick={()=>setScreen('create')}>Configurações</button><button className="ghost-btn" onClick={exportPDF}><FileDown size={15}/> PDF</button><button className="primary-btn small-btn" onClick={exportPowerPoint}><Download size={15}/> PowerPoint</button></div></div>
+      <div className="editor-top"><button className="brand compact" onClick={()=>setScreen('home')}><span className="brand-mark"><Layers3 size={18}/></span><span className="brand-word">slidecore<span className="brand-dot">.</span><small>BY BRUNO BELOTE</small></span></button><div className="editor-doc"><span className="save-indicator"/> {projectName} <small>Projeto temporário · não salvo automaticamente</small></div><div className="editor-actions"><input id="project-import" type="file" accept="application/json,.json" hidden onChange={importProjectBackup}/><button className="ghost-btn" onClick={()=>document.getElementById('project-import')?.click()}>Abrir backup</button><button className="ghost-btn" onClick={()=>exportProjectBackup(false)}>Backup</button><button className="ghost-btn" onClick={()=>setScreen('create')}>Configurações</button><button className="ghost-btn" onClick={exportPDF}><FileDown size={15}/> PDF</button><button className="primary-btn small-btn" onClick={exportPowerPoint}><Download size={15}/> PowerPoint</button></div></div>
       <div className="editor-layout">
         <aside className="slide-sidebar"><div className="sidebar-title">SLIDES <span>{slides.length}</span></div>{slides.map((s,i)=><button key={i} onClick={()=>setActive(i)} className={active===i?'slide-thumb active':'slide-thumb'}><span className="thumb-number">{String(i+1).padStart(2,'0')}</span><div className="thumb-preview"><b>{s.title}</b><i/><i/></div><small>{s.label}</small></button>)}<button className="add-slide" onClick={addSlide}><Plus size={15}/> Adicionar slide</button><button className="add-slide duplicate-slide" onClick={duplicateSlide}><Layers3 size={14}/> Duplicar atual</button></aside>
         <section className="canvas-area"><div className="canvas-toolbar"><span><span className="live-dot"/> EDITOR DE APRESENTAÇÃO</span><span>FORMATO 16:9 · {progress}% DA SEQUÊNCIA</span></div>
