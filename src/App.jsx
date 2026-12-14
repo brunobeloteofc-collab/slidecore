@@ -268,7 +268,8 @@ function App() {
       pdf.text(pdf.splitTextToSize(slide.title || '', slide.image ? pageW - 330 : pageW - 110), 52, 145);
       pdf.setDrawColor(66, 217, 245); pdf.setLineWidth(2); pdf.line(52, 190, 104, 190);
       pdf.setTextColor(195, 209, 229); pdf.setFont('helvetica', 'normal'); pdf.setFontSize(18);
-      pdf.text(pdf.splitTextToSize(slide.body || '', slide.image ? pageW - 330 : pageW - 120), 52, 235);\n      if (slide.image) pdf.addImage(slide.image, 'JPEG', pageW - 270, 145, 210, 160);
+      pdf.text(pdf.splitTextToSize(slide.body || '', slide.image ? pageW - 330 : pageW - 120), 52, 235);
+      if (slide.image) pdf.addImage(slide.image, 'JPEG', pageW - 270, 145, 210, 160);
       pdf.setTextColor(129, 152, 184); pdf.setFontSize(8);
       pdf.text('SLIDECORE  |  BY BRUNO BELOTE', 52, pageH - 28);
       pdf.text(String(index + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0'), pageW - 95, pageH - 28);
@@ -315,7 +316,8 @@ function App() {
         x: 0.68, y: 3.18, w: 0.72, h: 0,
         line: { color: '42D9F5', width: 2.5 }
       });
-      if (slide.image) page.addImage({ data: slide.image, x: 8.25, y: 1.55, w: 3.5, h: 3.5 });\n      page.addText(slide.body || '', {
+      if (slide.image) page.addImage({ data: slide.image, x: 8.25, y: 1.55, w: 3.5, h: 3.5 });
+      page.addText(slide.body || '', {
         x: 0.68, y: 3.55, w: slide.image ? 7.0 : 10.9, h: 2.25,
         fontFace: 'Aptos', fontSize: 19, color: 'C3D1E5',
         breakLine: false, valign: 'top', margin: 0.02,
