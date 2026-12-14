@@ -378,3 +378,40 @@
  .slide-canvas.layout-poster .canvas-title{font-size:clamp(18px,4.8vw,27px)!important}
  .slide-canvas .rich-body{font-size:clamp(8px,2vw,11px)}
 }
+
+
+/* Mobile-first export access: persistent actions stay reachable on narrow screens */
+.mobile-export-bar{display:none}
+@media(max-width:700px){
+  .mobile-export-bar{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:9px;
+    position:fixed;
+    z-index:30;
+    left:0;
+    right:0;
+    bottom:0;
+    padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+    background:rgba(7,18,37,.96);
+    border-top:1px solid rgba(116,190,235,.24);
+    box-shadow:0 -12px 35px rgba(0,0,0,.32);
+    backdrop-filter:blur(18px);
+  }
+  .mobile-export-bar button{
+    min-height:46px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    border:1px solid rgba(111,219,255,.45);
+    border-radius:9px;
+    background:linear-gradient(110deg,#3479ed,#2bbbd8);
+    color:#fff;
+    font-size:12px;
+    font-weight:750;
+  }
+  .editor-shell{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+  .editor-top{padding-bottom:8px}
+  .editor-actions{padding-bottom:0}
+}
