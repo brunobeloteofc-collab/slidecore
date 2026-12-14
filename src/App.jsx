@@ -190,8 +190,8 @@ function App() {
         setNotice('Conteúdo organizado em slides fixos, com tópicos-chave e mapa mental. A sequência preserva o material fornecido.');
       }
       setDesignTheme(detectedTheme); setAccent(visualProfile.accent);
-      const illustrated = await attachAutomaticVisuals(nextSlides, title);
-      setSlides(illustrated); setProjectName(title);
+      const illustrated = await applyChosenTopicImages(nextSlides);
+      setSlides(illustrated); setProjectName(title); setTopicImages([]); setSelectedTopicImages([]);
     } catch (error) {
       setDesignTheme(detectedTheme); setAccent(visualProfile.accent);
       setSlides([{ label: 'Capa', title: title.toUpperCase(), body: course + ' / APRESENTAÇÃO ACADÊMICA', type: 'cover' },
@@ -200,6 +200,41 @@ function App() {
       setNotice(error.message + ' Foi criada uma estrutura inicial editável.');
     } finally { setActive(0); setScreen('editor'); setIsGenerating(false); }
   }
+
+  async function applyChosenTopicImages(deck) {
+    if (!selectedTopicImages.length) return deck;
+    const illustrated = [...deck];
+    const targets = deck.map((slide, index) => ({ slide, index }))
+      .filter(({ slide, index }) => index > 0 && slide.type !== 'quote' && slide.type !== 'mindmap' && !slide.image)
+      .slice(0, selectedTopicImages.length);
+    await Promise.all(targets.map(async ({ slide, index }, position) => {
+      const item = topicImages.find(image => image.page === selectedTopicImages[position]);
+      if (!item || !item.thumb) return;
+      try {
+        const response = await fetch(item.thumb);
+        if (!response.ok) return;
+        const blob = await response.blob();
+        if (!blob.type.startsWith('image/') || blob.size > 5000000) return;
+        const image = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result));
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+        illustrated[index] = { ...slide, image, imageCredit: {
+          title: item.title, artist: item.artist || 'Autor não identificado',
+          license: item.license, page: item.page, licenseUrl: item.licenseUrl
+        } };
+      } catch { /* A falha ao baixar uma imagem não impede a criação dos slides. */ }
+    }));
+    return illustrated;
+  }
+  function toggleTopicImage(page) {
+    setSelectedTopicImages(current => current.includes(page)
+      ? current.filter(item => item !== page)
+      : [...current, page]);
+  }
+
   async function attachAutomaticVisuals(deck, subject) {
     const candidates = deck.map((slide, index) => ({ slide, index }))
       .filter(({ slide, index }) => index > 1 && slide.type !== 'quote' && slide.type !== 'mindmap' && !slide.image)
