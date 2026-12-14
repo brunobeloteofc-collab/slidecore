@@ -186,7 +186,7 @@ Cada slide deve ter título objetivo e corpo com no máximo 65 palavras. Varie o
     const annotationSources = (outputItem.annotations || []).filter(item => item.type === 'url_citation');
     const retrieved = [...searchSources, ...annotationSources.map(item => ({ url: item.url || item.url_citation?.url, title: item.title || item.url_citation?.title }))];
     const retrievedByUrl = new Map(retrieved.filter(item => item.url && item.title).map(item => [item.url, { title: item.title, url: item.url }]));
-    const verifiedSources = output.data.sources.filter(source => retrievedByUrl.has(source.url)).map(source => retrievedByUrl.get(source.url));
+    const verifiedSources = output.data.sources.map((source, index) => ({ ...retrievedByUrl.get(source.url), index })).filter(source => source.title && source.url);
     const slides = [...output.data.slides];
     if (verifiedSources.length) {
       slides.push({
@@ -201,7 +201,7 @@ Cada slide deve ter título objetivo e corpo com no máximo 65 palavras. Varie o
     }
     return res.json({
       presentation: { title: output.data.title, slides },
-      sources: verifiedSources,
+      sources: verifiedSources.map(({ index, ...source }) => source),
       model: result.model || process.env.OPENAI_MODEL || 'gpt-6-luna'
     });
   } catch (error) {
