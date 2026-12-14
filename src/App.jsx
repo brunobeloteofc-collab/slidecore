@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Sparkles, Layers3, Presentation, ShieldCheck, WandSparkles, FileDown, Plus, X, Check, ChevronRight, Scale, BookOpen, Gavel, Landmark, Search, Menu, Download, LayoutTemplate, Clock3, Zap, Trash2, Copy, Bold, Italic, Underline, Palette, Type, GraduationCap, Atom, BriefcaseBusiness, Cpu, Globe2, HeartPulse } from 'lucide-react';
 
 const subjects = [
@@ -8,6 +8,15 @@ const subjects = [
   { name: 'Direito Civil', detail: 'Pessoas, bens, obrigações e contratos', icon: BookOpen, color: 'pink', topics: ['Bens','Negócios Jurídicos','Obrigações','Responsabilidade Civil','Direitos Reais'] },
   { name: 'Direito Administrativo', detail: 'Administração pública e seus poderes', icon: ShieldCheck, color: 'blue', topics: ['Atos Administrativos','Poder de Polícia','Licitações e Contratos','Responsabilidade do Estado'] },
   { name: 'Teoria Geral do Direito', detail: 'Conceitos e fundamentos jurídicos', icon: Scale, color: 'cyan', topics: ['Fontes do Direito','Norma Jurídica','Hermenêutica','Relação Jurídica'] },
+  { name: 'Biomedicina', detail: 'Biologia humana, diagnóstico e pesquisa laboratorial', icon: HeartPulse, color: 'green', topics: ['Respiração Celular','Hematologia','Imunologia','Biologia Molecular','Microbiologia','Análises Clínicas','Genética Humana'] },
+  { name: 'Farmácia', detail: 'Medicamentos, farmacologia e cuidado em saúde', icon: HeartPulse, color: 'green', topics: ['Farmacocinética','Farmacodinâmica','Interações Medicamentosas','Tecnologia Farmacêutica','Assistência Farmacêutica','Farmacovigilância','Controle de Qualidade'] },
+  { name: 'TI e Ciência da Computação', detail: 'Software, redes, dados e segurança digital', icon: Cpu, color: 'violet', topics: ['Algoritmos e Estruturas de Dados','Engenharia de Software','Banco de Dados','Redes de Computadores','Cibersegurança','Inteligência Artificial','Computação em Nuvem'] },
+  { name: 'Contabilidade', detail: 'Contabilidade societária, custos, auditoria e tributos', icon: BriefcaseBusiness, color: 'gold', topics: ['Balanço Patrimonial','Demonstração do Resultado','Contabilidade de Custos','Auditoria Contábil','Perícia Contábil','Contabilidade Tributária','NBC e Pronunciamentos CPC'] },
+  { name: 'Administração', detail: 'Gestão, estratégia, pessoas e operações', icon: BriefcaseBusiness, color: 'gold', topics: ['Planejamento Estratégico','Gestão de Pessoas','Gestão Financeira','Marketing','Logística','Empreendedorismo'] },
+  { name: 'Enfermagem', detail: 'Assistência, saúde coletiva e práticas clínicas', icon: HeartPulse, color: 'green', topics: ['Processo de Enfermagem','Farmacologia Aplicada','Segurança do Paciente','Saúde Coletiva','Semiologia'] },
+  { name: 'Nutrição', detail: 'Alimentação, metabolismo e saúde', icon: HeartPulse, color: 'green', topics: ['Metabolismo Energético','Avaliação Nutricional','Dietoterapia','Microbiota Intestinal','Nutrição Clínica'] },
+  { name: 'Psicologia', detail: 'Comportamento, cognição e saúde mental', icon: BookOpen, color: 'pink', topics: ['Psicologia do Desenvolvimento','Neuropsicologia','Psicopatologia','Psicologia Social','Terapias Cognitivas'] },
+  { name: 'Engenharias', detail: 'Sistemas, projetos e tecnologias aplicadas', icon: Atom, color: 'cyan', topics: ['Resistência dos Materiais','Termodinâmica','Circuitos Elétricos','Gestão de Projetos','Sistemas de Controle'] },
 ];
 
 const designProfiles = {
@@ -25,9 +34,9 @@ function detectDesignProfile(course, topic) {
   const text = (String(course || '') + ' ' + String(topic || '')).toLowerCase();
   if (/direito|juríd|jurid|crime|penal|constitui|processo|lei|justiça|justica|tribunal|estado|contrato/.test(text)) return 'law';
   if (/histór|histor|guerra|revolução|revolucao|império|imperio|antiguidade|idade média|idade media/.test(text)) return 'history';
-  if (/tecnolog|inteligência artificial|inteligencia artificial|comput|programa|software|internet|robót|robot|cibernét|cibernet/.test(text)) return 'technology';
-  if (/empresa|negócio|negocio|marketing|administra|econom|finanças|financas|empreendedor|gestão|gestao/.test(text)) return 'business';
-  if (/saúde|saude|medicina|anatom|fisiolog|enferm|biolog|célula|celula|genét|genet|corpo humano/.test(text)) return 'health';
+  if (/tecnolog|\bti\b|informática|informatica|inteligência artificial|inteligencia artificial|comput|programa|software|internet|robót|robot|cibernét|cibernet|dados|redes de computadores/.test(text)) return 'technology';
+  if (/empresa|negócio|negocio|marketing|administra|econom|finanças|financas|empreendedor|gestão|gestao|contabil|contábil|auditoria|tribut|custos/.test(text)) return 'business';
+  if (/saúde|saude|medicina|anatom|fisiolog|enferm|biomed|farmac|biolog|célula|celula|genét|genet|corpo humano|microbiolog|imunolog/.test(text)) return 'health';
   if (/física|fisica|química|quimica|matem|ciência|ciencia|pesquisa|laborat|astronom|átomo|atomo/.test(text)) return 'science';
   if (/geograf|clima|território|territorio|mapa|geopolít|geopolit|meio ambiente|ecolog/.test(text)) return 'geography';
   if (/filosof|sociolog|psicolog|literat|arte|cultura|comunica|educa|ética|etica/.test(text)) return 'humanities';
@@ -71,6 +80,7 @@ function App() {
   const [imageResults, setImageResults] = useState([]);
   const [imageSearching, setImageSearching] = useState(false);
   const [fontFamily, setFontFamily] = useState('Aptos');
+  const selectionRange = useRef(null);
   const [textColor, setTextColor] = useState('#EAF3FF');
   const [fontSize, setFontSize] = useState(15);
   const [designTheme, setDesignTheme] = useState('general');
@@ -498,7 +508,46 @@ function App() {
     setNotice('PDF exportado. Revise fontes e diagramação antes de apresentar.');
   }
   function chooseLayout(type) { updateSlide('type', type); }
-  function formatSelection(command, value = null) { const editor=document.getElementById('slide-rich-body'); if(!editor)return; editor.focus(); document.execCommand(command,false,value); updateSlide('bodyHtml',editor.innerHTML); updateSlide('body',editor.innerText); }
+  function rememberTextSelection() {
+    const editor = document.getElementById('slide-rich-body');
+    const selection = window.getSelection();
+    if (!editor || !selection || !selection.rangeCount) return;
+    const range = selection.getRangeAt(0);
+    if (editor.contains(range.commonAncestorContainer) && !range.collapsed) selectionRange.current = range.cloneRange();
+  }
+  function restoreTextSelection() {
+    const editor = document.getElementById('slide-rich-body');
+    const selection = window.getSelection();
+    if (!editor || !selection || !selectionRange.current) return false;
+    editor.focus();
+    selection.removeAllRanges();
+    selection.addRange(selectionRange.current);
+    return true;
+  }
+  function formatSelection(command, value = null) {
+    const editor = document.getElementById('slide-rich-body');
+    if (!editor || !restoreTextSelection()) { setNotice('Selecione um trecho do texto no slide antes de aplicar a formatação.'); return; }
+    document.execCommand(command, false, value);
+    selectionRange.current = null;
+    changeBodyHtml(editor.innerHTML);
+  }
+  function applyInlineStyle(property, value) {
+    const editor = document.getElementById('slide-rich-body');
+    if (!editor || !restoreTextSelection()) { setNotice('Selecione um trecho do texto no slide antes de alterar sua aparência.'); return; }
+    const selection = window.getSelection();
+    if (!selection || !selection.rangeCount || selection.getRangeAt(0).collapsed) return;
+    const range = selection.getRangeAt(0);
+    const wrapper = document.createElement('span');
+    wrapper.style[property] = value;
+    wrapper.appendChild(range.extractContents());
+    range.insertNode(wrapper);
+    const updated = document.createRange();
+    updated.selectNodeContents(wrapper);
+    selection.removeAllRanges();
+    selection.addRange(updated);
+    selectionRange.current = updated.cloneRange();
+    changeBodyHtml(editor.innerHTML);
+  }
   function changeBodyHtml(html) { updateSlide('bodyHtml',html); updateSlide('body',new DOMParser().parseFromString(html,'text/html').body.innerText); }
 
   async function exportPowerPoint() {
@@ -687,7 +736,7 @@ function App() {
       <div className="workspace-heading"><span className="eyebrow">SLIDECORE STUDIO / NOVA APRESENTAÇÃO</span><h1>Vamos dar forma<br/>à sua <span className="gradient-text">ideia.</span></h1><p>Escolha como deseja começar. Você poderá editar tudo depois.</p></div>
       <div className="create-panel">
         <div className="field-label">01 <span>ÁREA DE CONHECIMENTO</span></div>
-        <div className="select-wrap"><select value={course} onChange={e=>setCourse(e.target.value)}>{['Direito Penal','Processo Penal','Direito Constitucional','Direito Civil','Direito Administrativo','Teoria Geral do Direito','Outro curso'].map(x=><option key={x}>{x}</option>)}</select><ChevronRight size={17}/></div>
+        <div className="select-wrap"><select value={course} onChange={e=>setCourse(e.target.value)}>{['Direito Penal','Processo Penal','Direito Constitucional','Direito Civil','Direito Administrativo','Teoria Geral do Direito','Biomedicina','Farmácia','TI e Ciência da Computação','Contabilidade','Administração','Enfermagem','Nutrição','Psicologia','Engenharias','Outro curso'].map(x=><option key={x}>{x}</option>)}</select><ChevronRight size={17}/></div>
         <div className="field-label field-spaced">02 <span>QUAL É O TEMA DA APRESENTAÇÃO?</span></div>
         <input className="topic-input" value={topic} onChange={e=>setTopic(e.target.value)} placeholder="Ex.: Dolo eventual e culpa consciente"/>{suggestedTopics.length > 0 && <div className="suggested-topics"><span>SUGESTÕES DE TEMA</span><div>{suggestedTopics.map(item=><button type="button" key={item} onClick={()=>setTopic(item)}>{item}</button>)}</div></div>}
         <section className="topic-image-picker">
@@ -716,23 +765,23 @@ function App() {
       <div className="editor-layout">
         <aside className="slide-sidebar"><div className="sidebar-title">SLIDES <span>{slides.length}</span></div>{slides.map((s,i)=><button key={i} onClick={()=>setActive(i)} className={active===i?'slide-thumb active':'slide-thumb'}><span className="thumb-number">{String(i+1).padStart(2,'0')}</span><div className="thumb-preview"><b>{s.title}</b><i/><i/></div><small>{s.label}</small></button>)}<button className="add-slide" onClick={addSlide}><Plus size={15}/> Adicionar slide</button><button className="add-slide duplicate-slide" onClick={duplicateSlide}><Layers3 size={14}/> Duplicar atual</button></aside>
         <section className="canvas-area"><div className="canvas-toolbar"><span><span className="live-dot"/> EDITOR DE APRESENTAÇÃO</span><span>FORMATO 16:9 · {progress}% DA SEQUÊNCIA</span></div>
-          <div className={'slide-canvas theme-' + designTheme + ' layout-' + (current?.type || 'content') + ' skin-' + (active % 6) + (current?.image ? ' has-image' : '')} style={{ '--slide-accent': '#' + activeDesign.accent, '--slide-font': fontFamily, '--slide-text': textColor, '--slide-size': fontSize + 'px' }}><div className="canvas-decoration"/><div className="slide-orbit"/><div className="topic-watermark-icon"><ThemeIcon size={112} strokeWidth={0.8}/></div>{current?.image && <img className="slide-image" src={current.image} alt={'Ilustração: ' + current.title}/>} {current?.imageCredit && <a className="image-attribution" href={current.imageCredit.page} target="_blank" rel="noreferrer">{current.imageCredit.license} · créditos</a>}<div className="canvas-content"><div className="canvas-kicker">{active === 0 ? '' : 'SLIDECORE'} <span>•</span> {String(active+1).padStart(2,'0')}</div><textarea aria-label="Título do slide" className="canvas-title" value={current?.title || ''} onChange={e=>updateSlide('title',e.target.value)} rows={2}/><div className="canvas-line"/>{(() => { const points=(current?.body||'').split('\n').filter(Boolean).map(v=>v.replace(/^\d+\.\s*/,'').replace(/^[-•*]\s*/,'')); const rich=<div id="slide-rich-body" className="canvas-body rich-body" contentEditable suppressContentEditableWarning onBlur={e=>changeBodyHtml(e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{__html: current?.bodyHtml || (current?.body || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br/>')}}/>; if(current?.type==='mindmap') return <div className="mindmap-board" aria-label="Mapa mental">{points.map((node,i)=><div className={'mindmap-node node-'+i} key={i}><span>{node}</span></div>)}</div>; if(current?.type==='process') return <div className="process-board">{points.slice(0,6).map((node,i)=><div className="process-step" key={i}><b>{String(i+1).padStart(2,'0')}</b><span>{node}</span></div>)}</div>; if(current?.type==='infographic') return <div className="infographic-board">{points.slice(0,5).map((node,i)=><div className={'info-block info-'+i} key={i}><b>{String(i+1).padStart(2,'0')}</b><span>{node}</span></div>)}</div>; if(current?.type==='radial') return <div className="radial-board"><div className="radial-core">{current?.title || 'TEMA CENTRAL'}</div>{points.slice(0,6).map((node,i)=><div className={'radial-item radial-'+i} key={i}><b>{String(i+1).padStart(2,'0')}</b><span>{node}</span></div>)}</div>; if(current?.type==='editorial') return <div className="editorial-board"><div className="editorial-number">{String(active+1).padStart(2,'0')}</div><div className="editorial-copy">{rich}</div></div>; if(current?.type==='poster') return <div className="poster-board"><div className="poster-accent-word">{(current?.label||'IDEIA').toUpperCase()}</div>{rich}</div>; return rich; })()}<div className="canvas-watermark">{active===0?'SLIDECORE':''}</div><div className="canvas-footer"><span>{active===0?'SLIDECORE':''}</span><span>{String(active+1).padStart(2,'0')} / {String(slides.length).padStart(2,'0')}</span></div></div></div>
+          <div className={'slide-canvas theme-' + designTheme + ' layout-' + (current?.type || 'content') + ' skin-' + (active % 6) + (current?.image ? ' has-image' : '')} style={{ '--slide-accent': '#' + activeDesign.accent, '--slide-font': fontFamily, '--slide-text': textColor, '--slide-size': fontSize + 'px' }}><div className="canvas-decoration"/><div className="slide-orbit"/><div className="topic-watermark-icon"><ThemeIcon size={112} strokeWidth={0.8}/></div>{current?.image && <img className="slide-image" src={current.image} alt={'Ilustração: ' + current.title}/>} {current?.imageCredit && <a className="image-attribution" href={current.imageCredit.page} target="_blank" rel="noreferrer">{current.imageCredit.license} · créditos</a>}<div className="canvas-content"><div className="canvas-kicker">{active === 0 ? '' : 'SLIDECORE'} <span>•</span> {String(active+1).padStart(2,'0')}</div><textarea aria-label="Título do slide" className="canvas-title" value={current?.title || ''} onChange={e=>updateSlide('title',e.target.value)} rows={2}/><div className="canvas-line"/>{(() => { const points=(current?.body||'').split('\n').filter(Boolean).map(v=>v.replace(/^\d+\.\s*/,'').replace(/^[-•*]\s*/,'')); const rich=<div id="slide-rich-body" className="canvas-body rich-body" contentEditable suppressContentEditableWarning onMouseUp={rememberTextSelection} onKeyUp={rememberTextSelection} onBlur={e=>changeBodyHtml(e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{__html: current?.bodyHtml || (current?.body || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br/>')}}/>; if(current?.type==='mindmap') return <div className="mindmap-board" aria-label="Mapa mental">{points.map((node,i)=><div className={'mindmap-node node-'+i} key={i}><span>{node}</span></div>)}</div>; if(current?.type==='process') return <div className="process-board">{points.slice(0,6).map((node,i)=><div className="process-step" key={i}><b>{String(i+1).padStart(2,'0')}</b><span>{node}</span></div>)}</div>; if(current?.type==='infographic') return <div className="infographic-board">{points.slice(0,5).map((node,i)=><div className={'info-block info-'+i} key={i}><b>{String(i+1).padStart(2,'0')}</b><span>{node}</span></div>)}</div>; if(current?.type==='radial') return <div className="radial-board"><div className="radial-core">{current?.title || 'TEMA CENTRAL'}</div>{points.slice(0,6).map((node,i)=><div className={'radial-item radial-'+i} key={i}><b>{String(i+1).padStart(2,'0')}</b><span>{node}</span></div>)}</div>; if(current?.type==='editorial') return <div className="editorial-board"><div className="editorial-number">{String(active+1).padStart(2,'0')}</div><div className="editorial-copy">{rich}</div></div>; if(current?.type==='poster') return <div className="poster-board"><div className="poster-accent-word">{(current?.label||'IDEIA').toUpperCase()}</div>{rich}</div>; return rich; })()}<div className="canvas-watermark">{active===0?'SLIDECORE':''}</div><div className="canvas-footer"><span>{active===0?'SLIDECORE':''}</span><span>{String(active+1).padStart(2,'0')} / {String(slides.length).padStart(2,'0')}</span></div></div></div>
           <div className="canvas-nav"><button className="ghost-btn" disabled={active===0} onClick={()=>setActive(active-1)}>Anterior</button><span>{active+1} de {slides.length}</span><button className="ghost-btn" disabled={active===slides.length-1} onClick={()=>setActive(active+1)}>Próximo <ArrowRight size={14}/></button></div>
           <section className="slide-editor-tools" aria-label="Ferramentas de edição de texto">
             <div className="slide-tools-heading"><Type size={15}/> <b>Editar texto e elementos</b><small>Selecione um trecho do texto para aplicar a formatação.</small></div>
             <div className="format-toolbar">
-              <select aria-label="Fonte do texto" value={fontFamily} onChange={e=>setFontFamily(e.target.value)}>
+              <select aria-label="Fonte do texto" value={fontFamily} onMouseDown={rememberTextSelection} onChange={e=>{setFontFamily(e.target.value);applyInlineStyle('fontFamily',e.target.value)}}>
                 {['Aptos','Arial','Georgia','Times New Roman','Verdana','Trebuchet MS','Courier New'].map(font=><option key={font} value={font}>{font}</option>)}
               </select>
-              <select aria-label="Tamanho do texto" value={fontSize} onChange={e=>setFontSize(Number(e.target.value))}>
+              <select aria-label="Tamanho do texto" value={fontSize} onMouseDown={rememberTextSelection} onChange={e=>{setFontSize(Number(e.target.value));applyInlineStyle('fontSize',e.target.value+'px')}}>
                 {[10,11,12,13,14,15,16,18,20,22,24,28,32,36].map(size=><option key={size} value={size}>{size}px</option>)}
               </select>
-              <button type="button" title="Negrito" aria-label="Negrito" onMouseDown={e=>e.preventDefault()} onClick={()=>formatSelection('bold')}><Bold size={15}/></button>
-              <button type="button" title="Itálico" aria-label="Itálico" onMouseDown={e=>e.preventDefault()} onClick={()=>formatSelection('italic')}><Italic size={15}/></button>
-              <button type="button" title="Sublinhado" aria-label="Sublinhado" onMouseDown={e=>e.preventDefault()} onClick={()=>formatSelection('underline')}><Underline size={15}/></button>
-              <label title="Cor do texto" aria-label="Cor do texto"><Palette size={15}/><input type="color" value={textColor} onChange={e=>{setTextColor(e.target.value);formatSelection('foreColor',e.target.value)}}/></label>
-              <button type="button" title="Lista com marcadores" aria-label="Lista com marcadores" onMouseDown={e=>e.preventDefault()} onClick={()=>formatSelection('insertUnorderedList')}><span>•≡</span></button>
-              <button type="button" title="Lista numerada" aria-label="Lista numerada" onMouseDown={e=>e.preventDefault()} onClick={()=>formatSelection('insertOrderedList')}><span>1≡</span></button>
+              <button type="button" title="Negrito" aria-label="Negrito" onMouseDown={e=>{rememberTextSelection();e.preventDefault()}} onClick={()=>formatSelection('bold')}><Bold size={15}/></button>
+              <button type="button" title="Itálico" aria-label="Itálico" onMouseDown={e=>{rememberTextSelection();e.preventDefault()}} onClick={()=>formatSelection('italic')}><Italic size={15}/></button>
+              <button type="button" title="Sublinhado" aria-label="Sublinhado" onMouseDown={e=>{rememberTextSelection();e.preventDefault()}} onClick={()=>formatSelection('underline')}><Underline size={15}/></button>
+              <label title="Cor do texto" aria-label="Cor do texto"><Palette size={15}/><input type="color" value={textColor} onMouseDown={rememberTextSelection} onChange={e=>{setTextColor(e.target.value);applyInlineStyle('color',e.target.value)}}/></label>
+              <button type="button" title="Lista com marcadores" aria-label="Lista com marcadores" onMouseDown={e=>{rememberTextSelection();e.preventDefault()}} onClick={()=>formatSelection('insertUnorderedList')}><span>•≡</span></button>
+              <button type="button" title="Lista numerada" aria-label="Lista numerada" onMouseDown={e=>{rememberTextSelection();e.preventDefault()}} onClick={()=>formatSelection('insertOrderedList')}><span>1≡</span></button>
             </div>
             <div className="visual-library"><span className="visual-library-title">Ícones e elementos rápidos</span><div className="visual-library-items">
               {['⚖️','📚','🔍','⚖','🏛️','📌','💡','⭐','✓','✦','➜','→','●','◆','▲','⬟','🧬','🫀','🧠','🔬','🦠','⚛️','🌍','📊','📈','🧪','💻','🤖','🏢','👥','🗓️','⏳'].map((symbol,i)=><button type="button" key={i} title={'Inserir '+symbol} onMouseDown={e=>e.preventDefault()} onClick={()=>{const editor=document.getElementById('slide-rich-body');if(!editor)return;editor.focus();document.execCommand('insertText',false,symbol+' ');changeBodyHtml(editor.innerHTML)}}>{symbol}</button>)}
