@@ -455,8 +455,8 @@ function App() {
       pdf.setFillColor(...accentRgb); pdf.rect(0, 0, 10, pageH, 'F');
       pdf.setTextColor(...accentRgb); pdf.setFont('helvetica', 'bold'); pdf.setFontSize(10);
       pdf.text((cover ? '' : 'SLIDECORE') + '  /  ' + String(index + 1).padStart(2, '0'), 52, 54);
-      pdf.setTextColor(parseInt(textColor.slice(1,3),16),parseInt(textColor.slice(3,5),16),parseInt(textColor.slice(5,7),16));
-      pdf.setFont(fontFamily === 'Georgia' || type === 'quote' ? 'times' : 'helvetica', type === 'quote' ? 'italic' : 'bold');
+      pdf.setTextColor(243,247,255);
+      pdf.setFont(type === 'quote' ? 'times' : 'helvetica', type === 'quote' ? 'italic' : 'bold');
       pdf.setFontSize(cover ? 32 : type === 'quote' ? 21 : 19);
       const titleWidth = slide.image ? pageW - 330 : pageW - 110;
       pdf.text(pdf.splitTextToSize(slide.title || '', titleWidth), 52, cover ? 170 : 145);
@@ -560,7 +560,7 @@ function App() {
     pptx.title = projectName || topic || 'Apresentação SlideCore';
     pptx.company = 'SlideCore';
     pptx.lang = 'pt-BR';
-    pptx.theme = { headFontFace: 'Aptos Display', bodyFontFace: fontFamily, lang: 'pt-BR' };
+    pptx.theme = { headFontFace: 'Aptos Display', bodyFontFace: 'Aptos', lang: 'pt-BR' };
     const pptThemes = { law: '0B1C30', history: '2B2026', science: '092832', technology: '12132F', business: '18232C', health: '0D302B', geography: '0C2940', humanities: '2A1D32', general: '0B2038' };
     const pptPalette = [pptThemes[designTheme] || pptThemes.general, '292039', '123B3B', '3B2C25', '25334C', '38243A'];
     const deckAccent = activeDesign.accent;
@@ -579,7 +579,7 @@ function App() {
       });
       page.addText(slide.title || '', {
         x: 0.65, y: cover ? 1.65 : 1.35, w: slide.image ? 7.2 : 11.4, h: 1.65,
-        fontFace: type === 'quote' ? 'Georgia' : fontFamily,
+        fontFace: type === 'quote' ? 'Georgia' : 'Aptos',
         fontSize: cover ? 32 : type === 'quote' ? 21 : 19,
         bold: type !== 'quote', italic: type === 'quote',
         color: 'F3F7FF', breakLine: false, valign: 'mid', margin: 0.02, fit: 'shrink'
@@ -606,9 +606,9 @@ function App() {
       }
       if (slide.image) { page.addImage({ data: slide.image, x: 8.25, y: 1.55, w: 3.5, h: 3.5, transparency: 0 }); if (slide.imageCredit) page.addText('Imagem: ' + slide.imageCredit.artist + ' · ' + slide.imageCredit.license, { x: 8.25, y: 5.12, w: 3.5, h: 0.28, fontFace: 'Aptos', fontSize: 6, color: 'AAB8CA', margin: 0, fit: 'shrink' }); }
       const bodyOptions = {
-        fontFace: type === 'quote' ? 'Georgia' : fontFamily,
-        fontSize: fontSize,
-        italic: type === 'quote', color: textColor.replace('#',''),
+        fontFace: type === 'quote' ? 'Georgia' : 'Aptos',
+        fontSize: 15,
+        italic: type === 'quote', color: 'F3F7FF',
         breakLine: false, valign: 'top', margin: 0.02, fit: 'shrink', paraSpaceAfterPt: 10
       };
       if (type === 'mindmap') {
