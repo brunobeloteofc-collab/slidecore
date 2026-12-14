@@ -185,7 +185,7 @@ Cada slide deve ter título objetivo e corpo com no máximo 65 palavras. Varie o
     const searchSources = (result.output || []).filter(item => item.type === 'web_search_call').flatMap(item => item.action?.sources || []);
     const annotationSources = (outputItem.annotations || []).filter(item => item.type === 'url_citation');
     const retrieved = [...searchSources, ...annotationSources.map(item => ({ url: item.url || item.url_citation?.url, title: item.title || item.url_citation?.title }))];
-    const normalizeSourceUrl = value => { try { return new URL(value).toString().replace(/\\/$/, ''); } catch { return ''; } };
+    const normalizeSourceUrl = value => { try { const normalized = new URL(value).href; return normalized.endsWith('/') ? normalized.slice(0, -1) : normalized; } catch { return ''; } };
     const retrievedByUrl = new Map(retrieved.filter(item => item.url && item.title).map(item => [normalizeSourceUrl(item.url), { title: item.title, url: item.url }]));
     const verifiedSources = output.data.sources.map((source, index) => ({ ...retrievedByUrl.get(normalizeSourceUrl(source.url)), index })).filter(source => source.title && source.url);
     const slides = [...output.data.slides];
