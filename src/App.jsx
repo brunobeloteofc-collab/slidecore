@@ -71,7 +71,8 @@ async function extractOutlineFile(file) {
   }
   throw new Error('Formato não suportado. Use PDF, DOCX, TXT ou Markdown.');
 }
-\nfunction App() {
+
+function App() {
   const [screen, setScreen] = useState('home');
   const [mode, setMode] = useState('pesquisa');
   const [topic, setTopic] = useState('');
