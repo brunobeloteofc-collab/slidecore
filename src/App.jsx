@@ -108,6 +108,7 @@ function App() {
   const [topicImages, setTopicImages] = useState([]);
   const [selectedTopicImages, setSelectedTopicImages] = useState([]);
   const [topicImageLoading, setTopicImageLoading] = useState(false);
+  const [topicImageGenerating, setTopicImageGenerating] = useState(false);
   const [topicImageQuery, setTopicImageQuery] = useState('');
   const [aiAvailable, setAiAvailable] = useState(false);
   const [aiImageLoading, setAiImageLoading] = useState(false);
@@ -362,6 +363,22 @@ function App() {
     }));
     return illustrated;
   }
+  async function generateConceptualTopicImage() {
+    if (!aiAvailable || topic.trim().length < 2) return;
+    setTopicImageGenerating(true);
+    try {
+      const visualPrompt = 'Create a high-quality fictional conceptual visual for an academic presentation about "' + topic.trim() + '" in the field of ' + course + '. Show a clear visual metaphor, not a literal textbook page: dramatic cinematic still-life or editorial illustration combining relevant legal/criminal-law symbolism such as balanced scales of justice, courthouse architecture, evidence markers, restrained handcuffs, a judge gavel, silhouettes, a split visual contrast between intentional action and negligence when relevant. Sophisticated realistic editorial photography, strong composition, atmospheric directional lighting, deep navy and cool neutral tones, no text, no letters, no typography, no logos, no watermarks, no identifiable real persons, no gore, no graphic violence, horizontal 16:9.';
+      const response = await fetch('/api/ai/image', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ topic:topic.trim(), prompt:visualPrompt }) });
+      const data = await response.json();
+      if (!response.ok || !data.image) throw new Error(data.error || 'Não foi possível gerar a imagem conceitual.');
+      const item = { title:'Imagem conceitual criada por IA · '+topic.trim(), thumb:data.image, page:'generated:'+Date.now(), license:'Imagem original gerada por IA', licenseUrl:'', artist:'SLIDECORE AI', kind:'generated' };
+      setTopicImages(current=>[item,...current.filter(x=>x.kind!=='generated')]);
+      setSelectedTopicImages(current=>[...current.filter(x=>!String(x).startsWith('generated:')),item.page]);
+    } catch(error) {
+      setNotice(error.message || 'Falha ao gerar imagem conceitual.');
+    } finally { setTopicImageGenerating(false); }
+  }
+
   function toggleTopicImage(page) {
     setSelectedTopicImages(current => current.includes(page)
       ? current.filter(item => item !== page)
@@ -1050,9 +1067,9 @@ function App() {
         <div className="field-label field-spaced">02 <span>QUAL É O TEMA DA APRESENTAÇÃO?</span></div>
         <input className="topic-input" value={topic} onChange={e=>setTopic(e.target.value)} placeholder="Ex.: Dolo eventual e culpa consciente"/>{suggestedTopics.length > 0 && <div className="suggested-topics"><span>SUGESTÕES DE TEMA</span><div>{suggestedTopics.map(item=><button type="button" key={item} onClick={()=>setTopic(item)}>{item}</button>)}</div></div>}
         <section className="topic-image-picker">
-          <div className="topic-image-heading"><div><div className="field-label">03 <span>IMAGENS RELACIONADAS AO TEMA</span></div><p>Pesquisamos imagens na internet. Escolha as que deseja usar ou continue sem imagens.</p></div><span className="image-search-status">{topicImageLoading ? 'Buscando…' : topicImages.length ? topicImages.length + ' opções' : 'Aguardando tema'}</span></div>
-          {topicImages.length > 0 && <div className="topic-image-grid">{topicImages.slice(0,8).map(item => <button type="button" key={item.page} className={'topic-image-card ' + (selectedTopicImages.includes(item.page) ? 'chosen' : '')} onClick={()=>toggleTopicImage(item.page)} aria-pressed={selectedTopicImages.includes(item.page)}><img src={item.thumb} alt={item.title} loading="lazy"/><span className="topic-image-check">{selectedTopicImages.includes(item.page) ? <Check size={15}/> : <Plus size={15}/>}</span><span className="topic-image-caption">{item.title}</span><small>{item.license} · {item.artist || 'Autor não identificado'}</small></button>)}</div>}
-          {topic.trim().length >= 2 && !topicImageLoading && topicImageQuery === topic.trim() && topicImages.length === 0 && <p className="selected-image-count">Nenhuma imagem livre encontrada para “{topicImageQuery}”. Tente outro termo ou pesquise depois no editor.</p>}
+          <div className="topic-image-heading"><div><div className="field-label">03 <span>IMAGENS RELACIONADAS AO TEMA</span></div><p>Buscamos imagens conceituais, fotografias e símbolos visuais. Não exibimos capas de livros ou páginas de trabalhos como referência principal.</p><button type="button" className="concept-image-button" onClick={generateConceptualTopicImage} disabled={!aiAvailable||topicImageGenerating||topic.trim().length<2}>{topicImageGenerating ? <><span className="mini-spinner"/> Criando imagem conceitual…</> : <><Sparkles size={15}/> Criar imagem exclusiva com IA</>}</button></div><span className="image-search-status">{topicImageLoading ? 'Buscando…' : topicImages.length ? topicImages.length + ' opções' : 'Aguardando tema'}</span></div>
+          {topicImages.length > 0 && <div className="topic-image-grid">{topicImages.slice(0,8).map(item => <button type="button" key={item.page} className={'topic-image-card ' + (selectedTopicImages.includes(item.page) ? 'chosen' : '')} onClick={()=>toggleTopicImage(item.page)} aria-pressed={selectedTopicImages.includes(item.page)}><img src={item.thumb} alt={item.title} loading="lazy"/><span className="topic-image-check">{selectedTopicImages.includes(item.page) ? <Check size={15}/> : <Plus size={15}/>}</span><span className="topic-image-caption">{item.title}</span><small>{item.kind === 'generated' ? 'Imagem original gerada por IA' : item.license} · {item.artist || 'Autor não identificado'}</small></button>)}</div>}
+          {topic.trim().length >= 2 && !topicImageLoading && topicImageQuery === topic.trim() && topicImages.length === 0 && <p className="selected-image-count">Nenhuma fotografia ou ilustração adequada foi encontrada. Você pode criar uma imagem conceitual exclusiva com IA.</p>}
           {topicImages.length > 0 && <p className="selected-image-count">{selectedTopicImages.length ? selectedTopicImages.length + ' imagem(ns) selecionada(s)' : 'Nenhuma imagem selecionada. A apresentação será criada sem imagens.'}</p>}
         </section>
         <section className="studio-preferences">
