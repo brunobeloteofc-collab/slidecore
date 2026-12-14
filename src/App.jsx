@@ -107,6 +107,11 @@ function App() {
   const [selectedTopicImages, setSelectedTopicImages] = useState([]);
   const [topicImageLoading, setTopicImageLoading] = useState(false);
   const [topicImageQuery, setTopicImageQuery] = useState('');
+  const [aiAvailable, setAiAvailable] = useState(false);
+  const [aiImageLoading, setAiImageLoading] = useState(false);
+  const [aiImagePrompt, setAiImagePrompt] = useState('');
+  useEffect(() => { fetch('/api/ai/status').then(r => r.json()).then(data => setAiAvailable(Boolean(data.available))).catch(() => setAiAvailable(false)); }, []);
+
   useEffect(() => {
     if (!authToken) { setAuthUser(null); return; }
     localStorage.setItem('slidecore-token', authToken);
@@ -232,18 +237,40 @@ function App() {
         }
         const prepared=sections.filter(item=>item.heading&&item.points.length);
         const sourceQuery=[title,...prepared.map(item=>item.heading+' '+item.points.slice(0,3).join(' '))].join(' ').slice(0,190);
+        let aiCompositions=[];
+        if(prepared.length && aiAvailable){
+          try{
+            const aiResponse=await fetch('/api/ai/compose',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+              course,topic:title,
+              sections:prepared.map(item=>({heading:item.heading,points:item.points.slice(0,14)})),
+              research:[]
+            })});
+            if(aiResponse.ok){const aiData=await aiResponse.json();aiCompositions=aiData.slides||[];}
+          }catch{ /* A pesquisa e a estrutura local continuam disponíveis sem IA. */ }
+        }
+
         let research=[];
         try{const response=await fetch('/api/research/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({course,topic:sourceQuery})});if(response.ok){const data=await response.json();research=data.results||[];}}catch{}
         const keywordize=value=>String(value||'').replace(/https?:\/\/\S+/g,'').replace(/\([^)]*\)/g,' ').replace(/\s+/g,' ').trim().split(/[;,.:!?]\s+|\s+—\s+/).map(x=>x.trim()).filter(x=>x.length>2).slice(0,7);
         const opening=prepared.length?prepared.map(item=>item.heading).slice(0,8):['INTRODUÇÃO','OBJETIVOS','METODOLOGIA','RESULTADOS','CONCLUSÃO'];
         nextSlides=[{label:'Capa',title:title.toUpperCase(),body:'',type:'cover'},{label:'Roteiro',title:'ESTRUTURA DA APRESENTAÇÃO',body:opening.join('\n'),type:'infographic'}];
         const compositions=['process','infographic','radial','editorial','mindmap','poster','cards','comparison'];
-        prepared.forEach((item,index)=>{
-          const terms=item.points.flatMap(keywordize).filter(Boolean);
-          const unique=[...new Set(terms)].slice(0,7);
-          const linked=research[index%Math.max(research.length,1)];
-          nextSlides.push({label:item.heading.slice(0,28),title:item.heading.toUpperCase(),body:unique.length?unique.join('\n'):'CONCEITOS-CHAVE\nPROCESSOS\nEVIDÊNCIAS',type:compositions[index%compositions.length],references:linked?[{title:linked.title,url:linked.url,source:linked.source,year:linked.year}]:[]});
-        });
+        if(aiCompositions.length){
+          const verifiedNumbers=new Set([...prepared.flatMap(item=>item.points),...research.map(item=>item.snippet||'')].flatMap(text=>(String(text).match(/\d+(?:[,.]\d+)?/g)||[]).map(value=>Number(value.replace(',','.')))));
+          aiCompositions.forEach((item,index)=>{
+            const linked=research[index%Math.max(research.length,1)];
+            const chartData=(item.chartData||[]).filter(point=>verifiedNumbers.has(Number(point.value))).slice(0,6);
+            const body=chartData.length>=2?chartData.map(point=>point.label+' | '+point.value).join('\n'):(item.keywords||[]).slice(0,7).join('\n');
+            nextSlides.push({label:(prepared[index]?.heading||item.heading).slice(0,28),title:item.heading.toUpperCase(),body,type:chartData.length>=2?'chart':item.composition||'infographic',chartData:chartData.length>=2?chartData:undefined,references:linked?[{title:linked.title,url:linked.url,source:linked.source,year:linked.year}]:[]});
+          });
+        }else{
+          prepared.forEach((item,index)=>{
+            const terms=item.points.flatMap(keywordize).filter(Boolean);
+            const unique=[...new Set(terms)].slice(0,7);
+            const linked=research[index%Math.max(research.length,1)];
+            nextSlides.push({label:item.heading.slice(0,28),title:item.heading.toUpperCase(),body:unique.length?unique.join('\n'):'CONCEITOS-CHAVE\nPROCESSOS\nEVIDÊNCIAS',type:compositions[index%compositions.length],references:linked?[{title:linked.title,url:linked.url,source:linked.source,year:linked.year}]:[]});
+          });
+        }
         const resultSection=prepared.find(item=>/RESULTADOS|ANÁLISE|DISCUSSÃO/i.test(item.heading));
         if(resultSection){
           const numeric=resultSection.points.map(line=>({label:line.slice(0,34),value:Number((line.match(/\d+(?:[,.]\d+)?/)||[])[0]?.replace(',','.'))})).filter(item=>Number.isFinite(item.value));
@@ -433,6 +460,25 @@ function App() {
       setNotice('Imagem adicionada. A atribuição e a licença foram registradas no texto do slide.');
     } catch (error) { setNotice(error.message || 'Não foi possível usar esta imagem.'); }
   }
+
+  async function generateAIImageForCurrentSlide() {
+    const prompt = aiImagePrompt.trim() || [course, topic, current?.title, (current?.body || '').split('\n').slice(0, 3).join(', ')].filter(Boolean).join(', ');
+    if (prompt.length < 12) { setNotice('Descreva a imagem que deseja criar.'); return; }
+    setAiImageLoading(true);
+    try {
+      const response = await fetch('/api/ai/image', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt, topic: [course, topic].filter(Boolean).join(' · ') })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Não foi possível gerar a imagem.');
+      updateSlide('image', data.image);
+      updateSlide('imageCredit', { title: 'Imagem gerada por IA', artist: 'Cloudflare Workers AI · FLUX.1 schnell', license: 'Imagem gerada artificialmente', page: 'https://developers.cloudflare.com/workers-ai/models/flux-1-schnell/' });
+      setNotice('Ilustração criada por IA e adicionada ao slide. Revise a adequação científica antes de apresentar.');
+    } catch (error) { setNotice(error.message || 'Falha na geração da imagem.'); }
+    finally { setAiImageLoading(false); }
+  }
+
   function removeSlideImage() { updateSlide('image', ''); }
 
   function discardPresentation() {
@@ -843,7 +889,7 @@ function App() {
             </div><small>Toque em um elemento para inseri-lo no texto do slide. Você também pode copiar e colar imagens no editor.</small></div>
           </section>
         </section>
-        <aside className="properties-panel"><div className="sidebar-title">PROPRIEDADES</div><div className="property-group"><label>Nome do projeto</label><input value={projectName} onChange={e=>setProjectName(e.target.value)}/></div><div className="property-group"><label>Identificação do slide</label><input value={current?.label || ''} onChange={e=>updateSlide('label',e.target.value)}/></div><div className="property-group"><label>Composição visual</label><div className="layout-choice layout-choice-grid">{[['cover','Capa'],['content','Tópicos'],['cards','Destaque'],['quote','Citação'],['timeline','Cronologia'],['comparison','Comparação'],['mindmap','Mapa mental'],['split','Imagem + texto'],['visual','Imagem dominante'],['minimal','Minimalista'],['poster','Pôster'],['process','Processo'],['infographic','Infográfico'],['radial','Radial'],['editorial','Editorial']].map(([type,label])=><button key={type} aria-label={'Layout '+label} title={label} className={'layout-swatch ' + (current?.type===type?'selected':'')} onClick={()=>chooseLayout(type)}/>)}</div><small>Escolha a composição deste slide</small></div><div className="property-group image-tools"><label>Imagem do slide</label><input id="slide-image-input" type="file" accept="image/*" hidden onChange={uploadSlideImage}/><button className="ghost-btn" onClick={()=>document.getElementById('slide-image-input')?.click()}><FileDown size={13}/> Enviar imagem</button><div className="free-image-search"><input aria-label="Pesquisar imagens livres" placeholder="Pesquisar imagem..." value={imageQuery} onChange={e=>setImageQuery(e.target.value)} onKeyDown={e=>e.key==='Enter'&&searchFreeImages()}/><button className="ghost-btn" disabled={imageSearching} onClick={searchFreeImages}><Search size={13}/>{imageSearching?'Buscando...':'Buscar imagens livres'}</button></div>{imageResults.length>0&&<div className="free-image-results">{imageResults.map(item=><button key={item.page} title={item.title} onClick={()=>selectFreeImage(item)}><img src={item.thumb} alt={item.title}/><span>{item.title}</span><small>{item.license} · {item.artist||'Autor não identificado'}</small></button>)}</div>}{current?.image && <button className="remove-image-btn" onClick={removeSlideImage}>Remover imagem</button>}<small>Pesquisa no Wikimedia Commons, com licença identificada. Algumas imagens exigem atribuição ou compartilhamento pela mesma licença. Consulte a página original.</small></div><div className="property-group"><label>Cor de destaque</label><div className="accent-options">{['42D9F5','6D8CFF','C084FC','F59E0B','4ADE80'].map(c=><button key={c} aria-label={'Cor '+c} title={'#'+c} style={{background:'#'+c}} className={accent===c?'accent-selected':''} onClick={()=>setAccent(c)}/>)}</div></div><div className="property-group"><label>Ordem do slide</label><div className="order-control"><button disabled={active===0} onClick={()=>{const n=[...slides];[n[active-1],n[active]]=[n[active],n[active-1]];setSlides(n);setActive(active-1)}}>↑</button><span>{active+1}</span><button disabled={active===slides.length-1} onClick={()=>{const n=[...slides];[n[active+1],n[active]]=[n[active],n[active+1]];setSlides(n);setActive(active+1)}}>↓</button></div></div><button className="delete-slide" onClick={removeSlide}><X size={14}/> Excluir slide</button></aside>
+        <aside className="properties-panel"><div className="sidebar-title">PROPRIEDADES</div><div className="property-group"><label>Nome do projeto</label><input value={projectName} onChange={e=>setProjectName(e.target.value)}/></div><div className="property-group"><label>Identificação do slide</label><input value={current?.label || ''} onChange={e=>updateSlide('label',e.target.value)}/></div><div className="property-group"><label>Composição visual</label><div className="layout-choice layout-choice-grid">{[['cover','Capa'],['content','Tópicos'],['cards','Destaque'],['quote','Citação'],['timeline','Cronologia'],['comparison','Comparação'],['mindmap','Mapa mental'],['split','Imagem + texto'],['visual','Imagem dominante'],['minimal','Minimalista'],['poster','Pôster'],['process','Processo'],['infographic','Infográfico'],['radial','Radial'],['editorial','Editorial']].map(([type,label])=><button key={type} aria-label={'Layout '+label} title={label} className={'layout-swatch ' + (current?.type===type?'selected':'')} onClick={()=>chooseLayout(type)}/>)}</div><small>Escolha a composição deste slide</small></div><div className="property-group image-tools"><label>Imagem do slide</label><input id="slide-image-input" type="file" accept="image/*" hidden onChange={uploadSlideImage}/><button className="ghost-btn" onClick={()=>document.getElementById('slide-image-input')?.click()}><FileDown size={13}/> Enviar imagem</button><div className="ai-image-generator"><input aria-label="Descrição da imagem com IA" placeholder={aiAvailable?'Descreva a ilustração científica ou visual...':'Configure a IA no Render para gerar imagens'} value={aiImagePrompt} onChange={e=>setAiImagePrompt(e.target.value)} disabled={!aiAvailable}/><button className="ghost-btn" onClick={generateAIImageForCurrentSlide} disabled={!aiAvailable||aiImageLoading}><Sparkles size={13}/>{aiImageLoading?'Gerando...':'Gerar imagem com IA'}</button></div><div className="free-image-search"><input aria-label="Pesquisar imagens livres" placeholder="Pesquisar imagem..." value={imageQuery} onChange={e=>setImageQuery(e.target.value)} onKeyDown={e=>e.key==='Enter'&&searchFreeImages()}/><button className="ghost-btn" disabled={imageSearching} onClick={searchFreeImages}><Search size={13}/>{imageSearching?'Buscando...':'Buscar imagens livres'}</button></div>{imageResults.length>0&&<div className="free-image-results">{imageResults.map(item=><button key={item.page} title={item.title} onClick={()=>selectFreeImage(item)}><img src={item.thumb} alt={item.title}/><span>{item.title}</span><small>{item.license} · {item.artist||'Autor não identificado'}</small></button>)}</div>}{current?.image && <button className="remove-image-btn" onClick={removeSlideImage}>Remover imagem</button>}<small>Pesquisa no Wikimedia Commons, com licença identificada. Algumas imagens exigem atribuição ou compartilhamento pela mesma licença. Consulte a página original.</small></div><div className="property-group"><label>Cor de destaque</label><div className="accent-options">{['42D9F5','6D8CFF','C084FC','F59E0B','4ADE80'].map(c=><button key={c} aria-label={'Cor '+c} title={'#'+c} style={{background:'#'+c}} className={accent===c?'accent-selected':''} onClick={()=>setAccent(c)}/>)}</div></div><div className="property-group"><label>Ordem do slide</label><div className="order-control"><button disabled={active===0} onClick={()=>{const n=[...slides];[n[active-1],n[active]]=[n[active],n[active-1]];setSlides(n);setActive(active-1)}}>↑</button><span>{active+1}</span><button disabled={active===slides.length-1} onClick={()=>{const n=[...slides];[n[active+1],n[active]]=[n[active],n[active+1]];setSlides(n);setActive(active+1)}}>↓</button></div></div><button className="delete-slide" onClick={removeSlide}><X size={14}/> Excluir slide</button></aside>
       </div>
     </main>}
     {showBackupPrompt && <div className="modal-backdrop">
