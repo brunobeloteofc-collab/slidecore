@@ -53,7 +53,7 @@ O Vite encaminha as chamadas `/api` para a API local na porta 3000.
 - Landing page responsiva com identidade Fusion.
 - Biblioteca inicial de áreas e temas jurídicos.
 - Fluxo híbrido: criação assistida por IA ou organização de conteúdo próprio.
-- API de IA com saída estruturada em JSON, busca restrita a domínios oficiais brasileiros no modo assistido e slide final com fontes recuperadas; regras para não inventar legislação, jurisprudência, doutrina ou referências.
+- API de IA com saída estruturada em JSON, busca restrita a fontes institucionais no modo assistido, slide final de referências e cotas diárias para controlar custos; regras para não inventar legislação, jurisprudência, doutrina ou referências.
 - Editor com edição de título, corpo e rótulo; adicionar, duplicar, excluir, navegar e reordenar slides.
 - Seis composições: capa, conteúdo, destaque, citação, cronologia e comparação.
 - Personalização da cor de destaque.
