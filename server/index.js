@@ -174,8 +174,8 @@ app.get('/api/research/images', researchLimiter, async (req, res) => {
   if (query.length < 2) return res.status(400).json({ error: 'Informe um termo de pesquisa com pelo menos 2 caracteres.' });
   try {
     const params = new URLSearchParams({
-      action: 'query', generator: 'search', gsrsearch: query + ' filetype:bitmap',
-      gsrnamespace: '6', gsrlimit: '18', prop: 'imageinfo',
+      action: 'query', generator: 'search', gsrsearch: query,
+      gsrnamespace: '6', gsrlimit: '30', prop: 'imageinfo',
       iiprop: 'url|extmetadata', iiurlwidth: '640',
       iiextmetadatafilter: 'LicenseShortName|Artist|Credit|LicenseUrl',
       format: 'json', origin: '*'
@@ -190,7 +190,7 @@ app.get('/api/research/images', researchLimiter, async (req, res) => {
       const info = page.imageinfo?.[0];
       const meta = info?.extmetadata || {};
       const license = cleanText(meta.LicenseShortName?.value || '');
-      const allowed = /public domain|cc0|cc by(?:-sa)?(?:\\s|$)/i.test(license);
+      const allowed = /public domain|cc0|cc by(?:-sa)?(?:\s|$)/i.test(license);
       if (!info?.thumburl || !info?.descriptionurl || !allowed) return null;
       return {
         title: page.title.replace(/^File:/, ''),
