@@ -117,3 +117,5 @@
 .cloud-project-copy:hover{background:rgba(28,105,135,.35)}
 
 .backup-modal .account-welcome{color:#b7cbe1;font-size:14px;line-height:1.75;margin:12px 0 22px}.backup-modal .account-switch{display:block;width:100%;margin:14px 0 0;text-align:center}.backup-modal .account-footnote{margin-top:18px}
+
+.terms-acceptance{display:flex!important;flex-direction:row!important;align-items:flex-start;gap:9px;color:#aab8ce;font-size:11px;line-height:1.55}.terms-acceptance input{margin:2px 0 0;accent-color:#42d9f5;flex:0 0 auto}.terms-acceptance a,.footer-legal a{color:#76d9ef;text-decoration:underline;text-underline-offset:3px}.footer-legal{display:flex;gap:16px}.footer-legal a{font-size:12px;text-decoration:none;color:#9bb2ce}.footer-legal a:hover{color:#fff}
