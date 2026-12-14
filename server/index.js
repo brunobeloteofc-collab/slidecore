@@ -1,0 +1,189 @@
+import 'dotenv/config';
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
+import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
+import { z } from 'zod';
+import { PrismaClient } from '@prisma/client';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import fs from 'node:fs';
+
+const prisma = new PrismaClient();
+const app = express();
+const PORT = Number(process.env.PORT || 3000);
+const JWT_SECRET = process.env.JWT_SECRET;
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const distPath = path.resolve(__dirname, '../dist');
+
+if (!JWT_SECRET || JWT_SECRET.length < 32) {
+  throw new Error('JWT_SECRET precisa existir e ter pelo menos 32 caracteres.');
+}
+
+const allowedOrigins = (process.env.APP_ORIGIN || 'http://localhost:5173')
+  .split(',').map(value => value.trim()).filter(Boolean);
+
+app.disable('x-powered-by');
+app.use(helmet({ crossOriginEmbedderPolicy: false, contentSecurityPolicy: false }));
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+    return callback(new Error('Origem não autorizada pelo CORS.'));
+  },
+  methods: ['GET', 'POST', 'PUT', 'DELETE'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+}));
+app.use(express.json({ limit: '2mb' }));
+
+const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 12, standardHeaders: 'draft-8', legacyHeaders: false });
+const apiLimiter = rateLimit({ windowMs: 60 * 1000, limit: 120, standardHeaders: 'draft-8', legacyHeaders: false });
+
+const registerSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  email: z.email().transform(value => value.toLowerCase()),
+  password: z.string().min(10).max(128)
+});
+const loginSchema = z.object({
+  email: z.email().transform(value => value.toLowerCase()),
+  password: z.string().min(1).max(128)
+});
+const slideSchema = z.object({
+  label: z.string().max(80).default('Slide'),
+  title: z.string().max(300).default(''),
+  body: z.string().max(12000).default(''),
+  type: z.enum(['cover', 'content', 'cards', 'quote', 'timeline', 'comparison']).default('content')
+});
+const projectSchema = z.object({
+  title: z.string().trim().min(1).max(140),
+  course: z.string().max(100).default('Direito'),
+  topic: z.string().max(200).optional().nullable(),
+  accent: z.string().regex(/^[0-9a-fA-F]{6}$/).default('42D9F5'),
+  slides: z.array(slideSchema).min(1).max(80)
+});
+
+function issueToken(user) {
+  return jwt.sign({ sub: user.id, email: user.email }, JWT_SECRET, { expiresIn: '7d', issuer: 'slidecore' });
+}
+function safeUser(user) {
+  return { id: user.id, name: user.name, email: user.email };
+}
+function requireAuth(req, res, next) {
+  const value = req.headers.authorization || '';
+  const token = value.startsWith('Bearer ') ? value.slice(7) : '';
+  if (!token) return res.status(401).json({ error: 'Faça login para acessar seus projetos.' });
+  try {
+    const payload = jwt.verify(token, JWT_SECRET, { issuer: 'slidecore' });
+    req.userId = payload.sub;
+    return next();
+  } catch {
+    return res.status(401).json({ error: 'Sessão expirada. Entre novamente.' });
+  }
+}
+
+app.get('/api/health', async (_req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    res.json({ status: 'ok', database: 'connected', service: 'SlideCore API' });
+  } catch {
+    res.status(503).json({ status: 'degraded', database: 'unavailable' });
+  }
+});
+
+app.post('/api/auth/register', authLimiter, async (req, res, next) => {
+  try {
+    const parsed = registerSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: 'Confira nome, e-mail e senha. A senha deve ter ao menos 10 caracteres.' });
+    const existing = await prisma.user.findUnique({ where: { email: parsed.data.email } });
+    if (existing) return res.status(409).json({ error: 'Este e-mail já possui uma conta.' });
+    const passwordHash = await bcrypt.hash(parsed.data.password, 12);
+    const user = await prisma.user.create({ data: { name: parsed.data.name, email: parsed.data.email, passwordHash } });
+    return res.status(201).json({ token: issueToken(user), user: safeUser(user) });
+  } catch (error) { return next(error); }
+});
+
+app.post('/api/auth/login', authLimiter, async (req, res, next) => {
+  try {
+    const parsed = loginSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: 'Informe um e-mail e uma senha válidos.' });
+    const user = await prisma.user.findUnique({ where: { email: parsed.data.email } });
+    const valid = user && await bcrypt.compare(parsed.data.password, user.passwordHash);
+    if (!valid) return res.status(401).json({ error: 'E-mail ou senha incorretos.' });
+    return res.json({ token: issueToken(user), user: safeUser(user) });
+  } catch (error) { return next(error); }
+});
+
+app.get('/api/auth/me', requireAuth, async (req, res, next) => {
+  try {
+    const user = await prisma.user.findUnique({ where: { id: req.userId } });
+    if (!user) return res.status(401).json({ error: 'Conta não encontrada.' });
+    return res.json({ user: safeUser(user) });
+  } catch (error) { return next(error); }
+});
+
+app.get('/api/projects', requireAuth, async (req, res, next) => {
+  try {
+    const projects = await prisma.project.findMany({
+      where: { userId: req.userId },
+      orderBy: { updatedAt: 'desc' },
+      select: { id: true, title: true, course: true, topic: true, accent: true, createdAt: true, updatedAt: true }
+    });
+    return res.json({ projects });
+  } catch (error) { return next(error); }
+});
+
+app.post('/api/projects', requireAuth, async (req, res, next) => {
+  try {
+    const parsed = projectSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: 'Os dados do projeto são inválidos.' });
+    const project = await prisma.project.create({ data: { ...parsed.data, userId: req.userId } });
+    return res.status(201).json({ project });
+  } catch (error) { return next(error); }
+});
+
+app.get('/api/projects/:id', requireAuth, async (req, res, next) => {
+  try {
+    const project = await prisma.project.findFirst({ where: { id: req.params.id, userId: req.userId } });
+    if (!project) return res.status(404).json({ error: 'Projeto não encontrado.' });
+    return res.json({ project });
+  } catch (error) { return next(error); }
+});
+
+app.put('/api/projects/:id', requireAuth, async (req, res, next) => {
+  try {
+    const parsed = projectSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: 'Os dados do projeto são inválidos.' });
+    const owned = await prisma.project.findFirst({ where: { id: req.params.id, userId: req.userId }, select: { id: true } });
+    if (!owned) return res.status(404).json({ error: 'Projeto não encontrado.' });
+    const project = await prisma.project.update({ where: { id: owned.id }, data: parsed.data });
+    return res.json({ project });
+  } catch (error) { return next(error); }
+});
+
+app.delete('/api/projects/:id', requireAuth, async (req, res, next) => {
+  try {
+    const deleted = await prisma.project.deleteMany({ where: { id: req.params.id, userId: req.userId } });
+    if (!deleted.count) return res.status(404).json({ error: 'Projeto não encontrado.' });
+    return res.status(204).end();
+  } catch (error) { return next(error); }
+});
+
+app.use('/api', apiLimiter);
+if (fs.existsSync(path.join(distPath, 'index.html'))) {
+  app.use(express.static(distPath, { index: false, maxAge: '1h' }));
+  app.get(/^(?!\/api\/).*/, (_req, res) => res.sendFile(path.join(distPath, 'index.html')));
+}
+app.use((error, _req, res, _next) => {
+  console.error('SlideCore API error:', error?.message || error);
+  if (res.headersSent) return;
+  const status = error?.status || 500;
+  return res.status(status).json({ error: status < 500 ? error.message : 'Ocorreu um erro interno. Tente novamente.' });
+});
+
+const server = app.listen(PORT, () => console.log(`SlideCore API listening on port ${PORT}`));
+async function shutdown() {
+  server.close(async () => { await prisma.$disconnect(); process.exit(0); });
+}
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);
