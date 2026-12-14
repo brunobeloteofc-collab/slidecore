@@ -214,7 +214,7 @@ function App() {
             const artResponse=await fetch('/api/ai/compose',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
               course,topic:title,
               sections:academicFlow.map(([heading,label,body])=>({heading:label,points:body.split(/\\n| · | → /).filter(Boolean).slice(0,7)})),
-              research:sourceItems.slice(0,10).map(item=>({title:item.title,source:item.source,year:item.year,snippet:item.snippet}))
+              research:[]
             })});
             if(artResponse.ok){const artData=await artResponse.json();researchArt=artData.slides||[];}
           }catch{/* A estrutura local continua disponível se a IA estiver indisponível. */}
@@ -226,10 +226,9 @@ function App() {
         ];
         academicFlow.forEach(([label, heading, body, type], i) => {
           const related = sourceItems[i % Math.max(sourceItems.length,1)];
-          const evidence = related?.snippet ? compactResearchText(related.snippet, 155) : '';
           nextSlides.push({
             label, title: heading,
-            body: evidence ? body + '\n\nEvidência da pesquisa: ' + evidence : body,
+            body,
             type: researchArt[i]?.composition || type, visualStyle: researchArt[i]?.visualStyle || artDirections[(i+1)%artDirections.length], visualRole: label.toLowerCase(),
             references: related ? [{ title: related.title, url: related.url, source: related.source, year: related.year }] : []
           });
@@ -257,7 +256,7 @@ function App() {
             const aiResponse=await fetch('/api/ai/compose',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
               course,topic:title,
               sections:prepared.map(item=>({heading:item.heading,points:item.points.slice(0,14)})),
-              research:research.slice(0,10).map(item=>({title:item.title,source:item.source,year:item.year,snippet:item.snippet}))
+              research:[]
             })});
             if(aiResponse.ok){const aiData=await aiResponse.json();aiCompositions=aiData.slides||[];}
           }catch{ /* A pesquisa e a estrutura local continuam disponíveis sem IA. */ }
@@ -272,7 +271,7 @@ function App() {
           aiCompositions.forEach((item,index)=>{
             const linked=research[index%Math.max(research.length,1)];
             const chartData=(item.chartData||[]).filter(point=>verifiedNumbers.has(Number(point.value))).slice(0,6);
-            const body=chartData.length>=2?chartData.map(point=>point.label+' | '+point.value).join('\n'):(item.keywords||[]).slice(0,7).join('\n');
+            const body=chartData.length>=2?chartData.map(point=>point.label+' | '+point.value).join('\n'):(item.keywords||[]).slice(0,6).map(term=>String(term).trim().split(/\\s+/).slice(0,4).join(' ').slice(0,38)).filter(Boolean).join('\n');
             nextSlides.push({label:(prepared[index]?.heading||item.heading).slice(0,28),title:item.heading.toUpperCase(),body,type:chartData.length>=2?'chart':item.composition||'infographic',visualStyle:item.visualStyle||artDirections[(index+1)%artDirections.length],chartData:chartData.length>=2?chartData:undefined,references:linked?[{title:linked.title,url:linked.url,source:linked.source,year:linked.year}]:[]});
           });
         }else{
