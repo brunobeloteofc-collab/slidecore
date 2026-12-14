@@ -183,7 +183,7 @@ function App() {
           ['Evidências', 'O que a pesquisa demonstra?', 'Resultados e explicações encontrados nas fontes consultadas.', 'comparison'],
           ['Aplicação', 'Qual a importância prática?', 'Aplicações acadêmicas, profissionais e consequências observáveis.', 'visual']
         ];
-        const sourceItems = found.slice(0, 8);
+        const sourceItems = [...found.filter(item => item.kind === 'academic').slice(0, 5), ...found.filter(item => item.kind === 'book').slice(0, 3)];
         nextSlides = [
           { label: 'Tema', title: title.toUpperCase(), body: '', type: 'cover' },
           { label: 'Panorama', title: 'O QUE VOCÊ VAI ENTENDER', body: academicFlow.map((item,i)=>(i+1)+'. '+item[1]).join('\n'), type: 'infographic' }
@@ -195,8 +195,22 @@ function App() {
             references: related ? [{ title: related.title, url: related.url, source: related.source, year: related.year }] : []
           });
         });
+        const academicSources = sourceItems.filter(item => item.kind === 'academic');
+        const bookSources = sourceItems.filter(item => item.kind === 'book');
+        if (academicSources.length) nextSlides.push({
+          label: 'Artigos', title: 'ARTIGOS CIENTÍFICOS PARA CONSULTA',
+          body: academicSources.slice(0,5).map((item,i)=>(i+1)+'. '+item.title+'\\n'+item.source+(item.year?' · '+item.year:'')+'\\n'+item.url).join('\\n\\n'),
+          type: 'content'
+        });
+        if (bookSources.length) nextSlides.push({
+          label: 'Livros', title: 'LIVROS PARA APROFUNDAMENTO',
+          body: bookSources.slice(0,3).map((item,i)=>(i+1)+'. '+item.title+'\\n'+item.source+(item.year?' · '+item.year:'')+'\\n'+item.url).join('\\n\\n'),
+          type: 'content'
+        });
         if (data.suggestedSearches?.length) nextSlides.push({
-          label: 'Fontes', title: 'ONDE APROFUNDAR', body: data.suggestedSearches.slice(0,5).map(item=>'• '+item.title).join('\n'), type: 'content'
+          label: 'Fontes oficiais', title: 'NORMAS E FONTES INSTITUCIONAIS',
+          body: data.suggestedSearches.slice(0,6).map((item,i)=>(i+1)+'. '+item.title+'\\n'+item.url).join('\\n\\n'),
+          type: 'content'
         });
         nextSlides.push({ label: 'Síntese', title: 'SÍNTESE FINAL', body: 'Retome os conceitos centrais e formule sua conclusão com base na leitura das fontes originais.', type: 'quote' });
         setNotice(data.notice + ' Os slides apresentam tópicos curtos; consulte as fontes originais para desenvolver a explicação oral.');
