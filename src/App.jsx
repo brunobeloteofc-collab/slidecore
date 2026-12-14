@@ -208,9 +208,21 @@ function App() {
           ['Aplicação', 'IMPACTOS E APLICAÇÕES', 'Prática profissional\nTecnologia\nSociedade\nInovação', 'visual']
         ];
         const sourceItems = [...found.filter(item => item.kind === 'academic' && item.source !== 'PubMed / NCBI').slice(0, 4), ...found.filter(item => item.source === 'PubMed / NCBI').slice(0, 2), ...found.filter(item => item.kind === 'book').slice(0, 3)];
+        let researchArt=[];
+        if(aiAvailable){
+          try{
+            const artResponse=await fetch('/api/ai/compose',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+              course,topic:title,
+              sections:academicFlow.map(([heading,label,body])=>({heading:label,points:body.split(/\\n| · | → /).filter(Boolean).slice(0,7)})),
+              research:sourceItems.slice(0,10).map(item=>({title:item.title,source:item.source,year:item.year,snippet:item.snippet}))
+            })});
+            if(artResponse.ok){const artData=await artResponse.json();researchArt=artData.slides||[];}
+          }catch{/* A estrutura local continua disponível se a IA estiver indisponível. */}
+        }
+        const artDirections=['editorial','swiss','cinematic','botanical','blueprint','brutalist','minimal'];
         nextSlides = [
-          { label: 'Tema', title: title.toUpperCase(), body: '', type: 'cover' },
-          { label: 'Panorama', title: 'O QUE VOCÊ VAI ENTENDER', body: academicFlow.map((item,i)=>(i+1)+'. '+item[1]).join('\n'), type: 'infographic' }
+          { label: 'Tema', title: title.toUpperCase(), body: '', type: 'cover', visualStyle: researchArt[0]?.visualStyle || (detectedTheme==='health'?'botanical':detectedTheme==='technology'?'blueprint':detectedTheme==='law'?'editorial':'cinematic') },
+          { label: 'Panorama', title: 'O QUE VOCÊ VAI ENTENDER', body: academicFlow.map((item,i)=>(i+1)+'. '+item[1]).join('\n'), type: researchArt[0]?.composition || 'infographic', visualStyle: researchArt[0]?.visualStyle || 'swiss' }
         ];
         academicFlow.forEach(([label, heading, body, type], i) => {
           const related = sourceItems[i % Math.max(sourceItems.length,1)];
@@ -218,11 +230,11 @@ function App() {
           nextSlides.push({
             label, title: heading,
             body: evidence ? body + '\n\nEvidência da pesquisa: ' + evidence : body,
-            type, visualRole: label.toLowerCase(),
+            type: researchArt[i]?.composition || type, visualStyle: researchArt[i]?.visualStyle || artDirections[(i+1)%artDirections.length], visualRole: label.toLowerCase(),
             references: related ? [{ title: related.title, url: related.url, source: related.source, year: related.year }] : []
           });
         });
-        nextSlides.push({ label: 'Síntese', title: 'SÍNTESE VISUAL', body: academicFlow.slice(0,6).map(item=>item[0].toUpperCase()).join(' · '), type: 'quote' });
+        nextSlides.push({ label: 'Síntese', title: 'SÍNTESE VISUAL', body: academicFlow.slice(0,6).map(item=>item[0].toUpperCase()).join(' · '), type: researchArt[6]?.composition || 'quote', visualStyle: researchArt[6]?.visualStyle || 'minimal' });
         setNotice(data.notice + ' Os slides apresentam tópicos curtos; consulte as fontes originais para desenvolver a explicação oral.');
       } else {
         const lines = content.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
