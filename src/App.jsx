@@ -1,0 +1,170 @@
+import { useMemo, useState } from 'react';
+import { ArrowRight, Sparkles, Layers3, Presentation, ShieldCheck, WandSparkles, FileDown, Plus, X, Check, ChevronRight, Scale, BookOpen, Gavel, Landmark, Search, Menu, Download, LayoutTemplate, Clock3, Zap } from 'lucide-react';
+
+const subjects = [
+  { name: 'Direito Penal', detail: 'Teoria do crime, dolo, culpa e muito mais', icon: Gavel, color: 'violet', topics: ['Teoria do Crime','Dolo e Culpa','Concurso de Pessoas','Iter Criminis','Erro de Tipo e de Proibição'] },
+  { name: 'Direito Constitucional', detail: 'Constituição, direitos e garantias', icon: Landmark, color: 'blue', topics: ['Direitos Fundamentais','Controle de Constitucionalidade','Organização do Estado','Poder Constituinte'] },
+  { name: 'Processo Penal', detail: 'Investigação, ação penal e provas', icon: Scale, color: 'cyan', topics: ['Inquérito Policial','Ação Penal','Prisões Cautelares','Teoria Geral das Provas'] },
+  { name: 'Direito Civil', detail: 'Pessoas, bens, obrigações e contratos', icon: BookOpen, color: 'pink', topics: ['Negócios Jurídicos','Obrigações','Responsabilidade Civil','Direitos Reais'] },
+];
+const initialSlides = [
+  { label: 'Capa', title: 'TEORIA DO CRIME', body: 'Uma análise dos elementos estruturais do conceito analítico de crime.', type: 'cover' },
+  { label: 'Conceito', title: 'O que é crime?', body: 'Fato típico, ilícito e culpável. A estrutura tripartida organiza a análise jurídica da infração penal.', type: 'content' },
+  { label: 'Estrutura', title: 'Os três elementos', body: 'Tipicidade • Ilicitude • Culpabilidade. Cada etapa possui requisitos próprios e conduz à próxima análise.', type: 'cards' },
+];
+
+function App() {
+  const [screen, setScreen] = useState('home');
+  const [mode, setMode] = useState('assistida');
+  const [topic, setTopic] = useState('');
+  const [course, setCourse] = useState('Direito Penal');
+  const [slides, setSlides] = useState(initialSlides);
+  const [active, setActive] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [content, setContent] = useState('');
+
+  const current = slides[active] || slides[0];
+  const progress = useMemo(() => Math.round(((active + 1) / Math.max(slides.length, 1)) * 100), [active, slides.length]);
+
+  function startBuilder(selectedCourse = course) {
+    setCourse(selectedCourse);
+    setScreen('create');
+    setMenuOpen(false);
+  }
+  function generate() {
+    const title = topic.trim() || 'Fundamentos do Direito';
+    setSlides([
+      { label: 'Capa', title: title.toUpperCase(), body: course + '  /  APRESENTAÇÃO ACADÊMICA', type: 'cover' },
+      { label: 'Introdução', title: 'Contextualização', body: content.trim() || 'Apresente aqui o contexto, a relevância e os conceitos essenciais do tema. O conteúdo poderá ser refinado no editor.', type: 'content' },
+      { label: 'Desenvolvimento', title: 'Pontos fundamentais', body: 'Organize os principais conceitos, fundamentos legais e posições doutrinárias em uma sequência lógica e objetiva.', type: 'cards' },
+      { label: 'Conclusão', title: 'Síntese e reflexão', body: 'Retome a questão central, destaque os aprendizados e apresente uma conclusão fundamentada.', type: 'content' },
+    ]);
+    setActive(0);
+    setScreen('editor');
+  }
+  function updateSlide(key, value) {
+    setSlides(items => items.map((s, i) => i === active ? { ...s, [key]: value } : s));
+  }
+  function addSlide() {
+    const next = [...slides, { label: 'Novo slide', title: 'Novo tópico', body: 'Desenvolva sua ideia neste espaço.', type: 'content' }];
+    setSlides(next); setActive(next.length - 1);
+  }
+  function removeSlide() {
+    if (slides.length <= 1) return;
+    const next = slides.filter((_, i) => i !== active);
+    setSlides(next); setActive(Math.max(0, active - 1));
+  }
+  function exportText() {
+    const text = slides.map((s, i) => `SLIDE ${i + 1} · ${s.label}\n${s.title}\n\n${s.body}`).join('\n\n────────────────────────\n\n');
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob); const a = document.createElement('a');
+    a.href = url; a.download = 'slidecore-apresentacao.txt'; a.click(); URL.revokeObjectURL(url);
+    setNotice('Arquivo de texto exportado. Exportação PPTX e PDF será integrada na próxima etapa.');
+  }
+
+  return <div className="app-shell">
+    <div className="ambient ambient-one" /><div className="ambient ambient-two" />
+    <header className="topbar">
+      <button className="brand" onClick={() => setScreen('home')} aria-label="Ir para início">
+        <span className="brand-mark"><Layers3 size={21}/></span>
+        <span className="brand-word">slidecore<span className="brand-dot">.</span><small>BY BRUNO BELOTE</small></span>
+      </button>
+      <nav className={menuOpen ? 'nav-links open' : 'nav-links'}>
+        <a href="#como-funciona" onClick={() => setMenuOpen(false)}>Como funciona</a>
+        <a href="#temas" onClick={() => setMenuOpen(false)}>Temas</a>
+        <button className="nav-cta" onClick={() => startBuilder()}>Criar apresentação <ArrowRight size={15}/></button>
+      </nav>
+      <button className="mobile-menu" onClick={() => setMenuOpen(!menuOpen)} aria-label="Abrir menu">{menuOpen ? <X/> : <Menu/>}</button>
+    </header>
+
+    {screen === 'home' && <>
+      <main>
+        <section className="hero">
+          <div className="hero-copy">
+            <div className="eyebrow"><span className="pulse-dot"/> SEU RACIOCÍNIO. UMA APRESENTAÇÃO EXTRAORDINÁRIA.</div>
+            <h1>Ideias brilhantes<br/>merecem <span className="gradient-text">grandes slides.</span></h1>
+            <p className="hero-lead">Transforme conteúdo acadêmico em apresentações claras, elegantes e prontas para impressionar. Você traz as ideias. O SlideCore dá forma a elas.</p>
+            <div className="hero-actions">
+              <button className="primary-btn" onClick={() => startBuilder()}>Criar minha apresentação <ArrowRight size={18}/></button>
+              <a className="text-link" href="#como-funciona">Conhecer a plataforma <ChevronRight size={16}/></a>
+            </div>
+            <div className="hero-proof"><div className="proof-icon"><ShieldCheck size={17}/></div><span>Liberdade para criar. Controle sobre o conteúdo.</span></div>
+          </div>
+          <div className="hero-visual">
+            <div className="orbit orbit-a"/><div className="orbit orbit-b"/>
+            <div className="float-tag tag-top"><Sparkles size={14}/> Estrutura inteligente</div>
+            <div className="presentation-window">
+              <div className="window-bar"><div className="window-dots"><i/><i/><i/></div><span>SLIDECORE STUDIO</span><span className="window-status"><span/> EDITANDO</span></div>
+              <div className="mock-slide">
+                <div className="mock-kicker">DIREITO PENAL · 01</div>
+                <div className="mock-title">TEORIA<br/><b>DO CRIME.</b></div>
+                <div className="mock-rule"/>
+                <div className="mock-foot"><span>ESTUDO ACADÊMICO</span><span>01 / 12</span></div>
+                <div className="mock-glow"/>
+              </div>
+              <div className="window-bottom"><span><WandSparkles size={14}/> Composição adaptativa</span><span>16:9</span></div>
+            </div>
+            <div className="float-tag tag-bottom"><span className="tag-check"><Check size={12}/></span> Sua apresentação, seu estilo.</div>
+            <div className="mini-card"><div className="mini-card-icon"><FileDown size={17}/></div><div><b>Pronto para exportar</b><small>PowerPoint · PDF</small></div></div>
+          </div>
+        </section>
+
+        <section className="metrics">
+          <div><b>01</b><span>Conteúdo com propósito</span></div><div><b>02</b><span>Design que comunica</span></div><div><b>03</b><span>Liberdade para editar</span></div><div><b>∞</b><span>Possibilidades de criação</span></div>
+        </section>
+
+        <section className="section" id="como-funciona">
+          <div className="section-heading"><span className="eyebrow">DO CONTEÚDO AO PALCO</span><h2>Menos tempo formatando.<br/><span className="gradient-text">Mais tempo aprendendo.</span></h2><p>Uma experiência de criação pensada para a rotina universitária.</p></div>
+          <div className="feature-grid">
+            <article className="feature-card"><div className="feature-icon purple"><WandSparkles/></div><span className="feature-number">01 / INTELIGÊNCIA</span><h3>Crie do seu jeito</h3><p>Use seu próprio material ou conte com assistência para organizar ideias, resumir e desenvolver a apresentação.</p></article>
+            <article className="feature-card"><div className="feature-icon cyan"><LayoutTemplate/></div><span className="feature-number">02 / DESIGN</span><h3>Visual com intenção</h3><p>Layouts que se adaptam ao conteúdo, mantendo unidade visual e hierarquia para facilitar a compreensão.</p></article>
+            <article className="feature-card"><div className="feature-icon blue"><Presentation/></div><span className="feature-number">03 / AUTONOMIA</span><h3>Você no controle</h3><p>Edite textos, reorganize slides e ajuste a composição antes de levar sua apresentação para a sala.</p></article>
+          </div>
+        </section>
+
+        <section className="section topics-section" id="temas">
+          <div className="section-heading split-heading"><div><span className="eyebrow">COMECE PELO SEU UNIVERSO</span><h2>Conhecimento jurídico,<br/><span className="gradient-text">apresentado com clareza.</span></h2></div><p>Uma biblioteca inicial de temas acadêmicos, pronta para crescer com você.</p></div>
+          <div className="topic-grid">{subjects.map(({name,detail,icon:Icon,color})=><button className="topic-card" key={name} onClick={()=>startBuilder(name)}><span className={'topic-icon '+color}><Icon size={21}/></span><span className="topic-copy"><b>{name}</b><small>{detail}</small></span><ArrowRight className="topic-arrow" size={17}/></button>)}</div>
+        </section>
+
+        <section className="closing-cta"><div className="closing-orb"/><span className="eyebrow">SUA PRÓXIMA APRESENTAÇÃO COMEÇA AQUI</span><h2>Uma boa ideia merece<br/>ser bem apresentada.</h2><button className="primary-btn" onClick={()=>startBuilder()}>Começar agora <ArrowRight size={18}/></button></section>
+      </main>
+      <footer><div className="footer-brand">SLIDECORE <span>| BY BRUNO BELOTE</span></div><span>Construído para transformar conhecimento em comunicação.</span><span>© 2026 SlideCore</span></footer>
+    </>}
+
+    {screen === 'create' && <main className="workspace create-workspace">
+      <button className="back-link" onClick={()=>setScreen('home')}>← Voltar ao início</button>
+      <div className="workspace-heading"><span className="eyebrow">SLIDECORE STUDIO / NOVA APRESENTAÇÃO</span><h1>Vamos dar forma<br/>à sua <span className="gradient-text">ideia.</span></h1><p>Escolha como deseja começar. Você poderá editar tudo depois.</p></div>
+      <div className="create-panel">
+        <div className="field-label">01 <span>ÁREA DE CONHECIMENTO</span></div>
+        <div className="select-wrap"><select value={course} onChange={e=>setCourse(e.target.value)}>{['Direito Penal','Processo Penal','Direito Constitucional','Direito Civil','Direito Administrativo','Teoria Geral do Direito','Outro curso'].map(x=><option key={x}>{x}</option>)}</select><ChevronRight size={17}/></div>
+        <div className="field-label field-spaced">02 <span>QUAL É O TEMA DA APRESENTAÇÃO?</span></div>
+        <input className="topic-input" value={topic} onChange={e=>setTopic(e.target.value)} placeholder="Ex.: Dolo eventual e culpa consciente"/>
+        <div className="field-label field-spaced">03 <span>COMO VAMOS TRABALHAR O CONTEÚDO?</span></div>
+        <div className="mode-options">
+          <button className={mode==='assistida'?'mode-card selected':'mode-card'} onClick={()=>setMode('assistida')}><span className="mode-icon"><Sparkles/></span><b>Criação assistida</b><small>Comece com o tema e receba uma estrutura editável para desenvolver.</small><span className="radio-dot"/></button>
+          <button className={mode==='meu-conteudo'?'mode-card selected':'mode-card'} onClick={()=>setMode('meu-conteudo')}><span className="mode-icon"><BookOpen/></span><b>Meu conteúdo</b><small>Insira seu material para organizar em uma sequência de slides.</small><span className="radio-dot"/></button>
+        </div>
+        {mode==='meu-conteudo' && <textarea className="content-input" value={content} onChange={e=>setContent(e.target.value)} placeholder="Cole aqui seu texto, anotações ou material de estudo..."/>}
+        <button className="primary-btn full-btn" onClick={generate}>Montar estrutura dos slides <ArrowRight size={18}/></button>
+        <p className="privacy-note"><ShieldCheck size={14}/> Você mantém o controle e poderá revisar cada informação.</p>
+      </div>
+    </main>}
+
+    {screen === 'editor' && <main className="editor-shell">
+      <div className="editor-top"><button className="brand compact" onClick={()=>setScreen('home')}><span className="brand-mark"><Layers3 size={18}/></span><span className="brand-word">slidecore<span className="brand-dot">.</span><small>BY BRUNO BELOTE</small></span></button><div className="editor-doc"><span className="save-indicator"/> Rascunho da apresentação</div><div className="editor-actions"><button className="ghost-btn" onClick={()=>setScreen('create')}>Configurações</button><button className="primary-btn small-btn" onClick={exportText}><Download size={15}/> Exportar rascunho</button></div></div>
+      <div className="editor-layout">
+        <aside className="slide-sidebar"><div className="sidebar-title">SLIDES <span>{slides.length}</span></div>{slides.map((s,i)=><button key={i} onClick={()=>setActive(i)} className={active===i?'slide-thumb active':'slide-thumb'}><span className="thumb-number">{String(i+1).padStart(2,'0')}</span><div className="thumb-preview"><b>{s.title}</b><i/><i/></div><small>{s.label}</small></button>)}<button className="add-slide" onClick={addSlide}><Plus size={15}/> Adicionar slide</button></aside>
+        <section className="canvas-area"><div className="canvas-toolbar"><span><span className="live-dot"/> EDITOR DE APRESENTAÇÃO</span><span>FORMATO 16:9 · {progress}% DA SEQUÊNCIA</span></div>
+          <div className="slide-canvas"><div className="canvas-decoration"/><div className="canvas-content"><div className="canvas-kicker">{course.toUpperCase()} <span>•</span> {String(active+1).padStart(2,'0')}</div><textarea aria-label="Título do slide" className="canvas-title" value={current?.title || ''} onChange={e=>updateSlide('title',e.target.value)} rows={2}/><div className="canvas-line"/><textarea aria-label="Texto do slide" className="canvas-body" value={current?.body || ''} onChange={e=>updateSlide('body',e.target.value)} rows={4}/><div className="canvas-footer"><span>SLIDECORE · BY BRUNO BELOTE</span><span>{String(active+1).padStart(2,'0')} / {String(slides.length).padStart(2,'0')}</span></div></div></div>
+          <div className="canvas-nav"><button className="ghost-btn" disabled={active===0} onClick={()=>setActive(active-1)}>Anterior</button><span>{active+1} de {slides.length}</span><button className="ghost-btn" disabled={active===slides.length-1} onClick={()=>setActive(active+1)}>Próximo <ArrowRight size={14}/></button></div>
+        </section>
+        <aside className="properties-panel"><div className="sidebar-title">PROPRIEDADES</div><div className="property-group"><label>Identificação</label><input value={current?.label || ''} onChange={e=>updateSlide('label',e.target.value)}/></div><div className="property-group"><label>Composição visual</label><div className="layout-choice"><span className="layout-swatch selected"/><span className="layout-swatch"/><span className="layout-swatch"/></div><small>Mais layouts em breve</small></div><div className="property-group"><label>Ordem do slide</label><div className="order-control"><button disabled={active===0} onClick={()=>{const n=[...slides];[n[active-1],n[active]]=[n[active],n[active-1]];setSlides(n);setActive(active-1)}}>↑</button><span>{active+1}</span><button disabled={active===slides.length-1} onClick={()=>{const n=[...slides];[n[active+1],n[active]]=[n[active],n[active+1]];setSlides(n);setActive(active+1)}}>↓</button></div></div><button className="delete-slide" onClick={removeSlide}><X size={14}/> Excluir slide</button></aside>
+      </div>
+    </main>}
+    {notice && <div className="toast" role="status">{notice}<button onClick={()=>setNotice('')}><X size={15}/></button></div>}
+  </div>;
+}
+
+export default App;
