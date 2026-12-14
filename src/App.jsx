@@ -251,7 +251,6 @@ async function extractOutlineFile(file) {
         const sourceNames=[...new Set(research.slice(0,6).map(item=>item.source).filter(Boolean))];
         setNotice('Roteiro convertido em slides de palavras-chave. Gráficos só serão criados quando houver dados numéricos no arquivo ou em fontes verificáveis. Nenhuma estatística será inventada. Fontes: '+(sourceNames.join(', ')||'nenhuma fonte retornada')+'.');
       }
-      }
       setDesignTheme(detectedTheme); setAccent(visualProfile.accent);
       const illustrated = await applyChosenTopicImages(nextSlides);
       setSlides(illustrated); setProjectName(title); setTopicImages([]); setSelectedTopicImages([]);
