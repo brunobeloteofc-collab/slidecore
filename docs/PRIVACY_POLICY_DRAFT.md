@@ -1,12 +1,11 @@
 # Política de Privacidade do SlideCore
-**RASCUNHO. NÃO PUBLICAR SEM PREENCHER IDENTIFICAÇÃO E CONTATO DO CONTROLADOR E VALIDAR COM A OPERAÇÃO REAL.**
 
 Última revisão: 14 de dezembro de 2026.
 
 ## 1. Controlador e contato
-O SlideCore é operado por **[NOME COMPLETO OU RAZÃO SOCIAL DO CONTROLADOR]**.
-Canal para privacidade e exercício de direitos: **[E-MAIL PÚBLICO DE CONTATO]**.
-Endereço profissional ou domicílio para comunicações formais: **[PREENCHER, SE APLICÁVEL]**.
+Controlador: **Bruno Eduardo Ribeiro Belote**.
+Canal para privacidade e exercício de direitos: **brunobeloteofc@gmail.com**.
+Endereço para comunicações: **Rua Santo Inácio, nº 96, CEP 15603-438, Fernandópolis/SP**.
 
 ## 2. Dados tratados
 Ao criar uma conta, o SlideCore trata nome, endereço de e-mail, hash da senha, data de criação e registro da versão/data de aceite dos Termos de Uso. A senha em texto puro não é armazenada.
@@ -45,9 +44,5 @@ Não envie dados pessoais sensíveis, dados de clientes, documentos protegidos p
 ## 10. Alterações
 A versão vigente deverá indicar a data da última atualização.
 
-## Pendências obrigatórias antes da publicação
-- Preencher nome/razão social e canal público de contato do controlador.
-- Confirmar endereço ou domicílio para comunicações formais.
-- Confirmar contratos, papéis, países de tratamento e salvaguardas de Render e OpenAI.
-- Definir retenção dos contadores técnicos e plano de continuidade do banco de contas.
-- Revisar o documento com profissional jurídico e adequá-lo à operação efetiva.
+## Revisão e manutenção
+Este documento deve ser mantido alinhado à operação efetiva, aos contratos dos fornecedores e às práticas de retenção e segurança. Recomenda-se revisão jurídica especializada antes de tratar esta versão como documento definitivo.
