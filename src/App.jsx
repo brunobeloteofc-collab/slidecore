@@ -251,6 +251,27 @@ function App() {
             references: linked ? [{ title: linked.title, url: linked.url, source: linked.source, year: linked.year }] : []
           });
         });
+        setGenerationStage('A IA está gerando ilustrações para os slides que precisam de apoio visual…');
+        let generatedImages = 0;
+        for (let i = 2; i < nextSlides.length && generatedImages < 2; i++) {
+          const slide = nextSlides[i];
+          if (!slide.visualPrompt || slide.type === 'chart' || slide.type === 'mindmap') continue;
+          try {
+            const imageResponse = await fetch('/api/ai/image', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ prompt: slide.visualPrompt, topic: course + ' · ' + title })
+            });
+            const imageData = await imageResponse.json();
+            if (imageResponse.ok && imageData.image) {
+              nextSlides[i] = { ...slide, image: imageData.image, imageCredit: {
+                title: 'Imagem gerada por IA', artist: 'Cloudflare Workers AI · FLUX.1 schnell',
+                license: 'Imagem gerada artificialmente',
+                page: 'https://developers.cloudflare.com/workers-ai/models/flux-1-schnell/'
+              }};
+              generatedImages++;
+            }
+          } catch { /* Se a imagem falhar, o slide mantém sua composição visual vetorial. */ }
+        }
         setGenerationStage('Finalizando a composição visual e preparando o editor…');
         setNotice(data.notice + ' A IA definiu a sequência, os formatos visuais e os recursos de cada slide. Revise o conteúdo e as fontes.');
       } else {
