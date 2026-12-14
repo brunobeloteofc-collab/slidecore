@@ -620,3 +620,9 @@
 .slide-canvas .canvas-title:focus,.slide-canvas .rich-body:focus{outline:1px dashed rgba(91,205,255,.8);outline-offset:4px}
 .slide-canvas .canvas-title:hover,.slide-canvas .rich-body:hover{outline:1px dashed rgba(91,205,255,.28);outline-offset:3px}
 .slide-canvas .canvas-title,.slide-canvas .rich-body{touch-action:pan-y}
+
+/* Canva-like move handle: drag the small grip at the upper-right edge of a text box */
+.slide-canvas .canvas-title,.slide-canvas .rich-body{position:relative}
+.slide-canvas .canvas-title:hover,.slide-canvas .rich-body:hover{outline:1px dashed rgba(91,205,255,.38);outline-offset:3px}
+.slide-canvas .canvas-title:active,.slide-canvas .rich-body:active{cursor:text}
+.slide-canvas .canvas-title, .slide-canvas .rich-body{--move-grip:rgba(91,205,255,.7)}
