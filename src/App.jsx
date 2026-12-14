@@ -34,8 +34,8 @@ function detectDesignProfile(course, topic) {
   return 'general';
 }
 function compactResearchText(value, max = 88) {
-  const clean = String(value || '').replace(/<[^>]*>/g, ' ').replace(/&[^;]+;/g, ' ').replace(/https?:\\/\\/\\S+/g, '').replace(/\\s+/g, ' ').trim();
-  const sentence = clean.split(/(?<=[.!?])\\s+/)[0] || clean;
+  const clean = String(value || '').replace(/<[^>]*>/g, ' ').replace(/https?:\/\/\S+/g, '').replace(/&[^;]+;/g, ' ').replace(/\s+/g, ' ').trim();
+  const sentence = clean.split(/(?<=[.!?])\s+/)[0] || clean;
   return sentence.length > max ? sentence.slice(0, max - 1).trim().replace(/[,;:]$/, '') + '…' : sentence;
 }
 
@@ -134,11 +134,11 @@ function App() {
           { label: 'Roteiro', title: 'SUBTEMAS E PONTOS-CHAVE', body: titles.map((p,i)=>(i+1)+'. '+p).join('\n'), type: 'content' }
         ];
         found.slice(0, 6).forEach((item, i) => {
-          const points = String(item.snippet || '').split(/\n+|(?<=[.!?])\s+/).map(p=>p.trim()).filter(p=>p.length>12).map(p=>p.slice(0,72).trim()).slice(0,3);
+          const points = String(item.snippet || '').split(/\n+|(?<=[.!?])\s+/).map(p => compactResearchText(p, 76)).filter(p => p.length > 12).slice(0, 3);
           nextSlides.push({
             label: 'Ponto ' + (i + 1),
             title: compactResearchText(item.title, 44).toUpperCase(),
-            body: [...points.map(p=>'• '+(p.length>145?p.slice(0,142)+'…':p)), item.year ? '• Ano: ' + item.year : '', '• Fonte: ' + item.source].filter(Boolean).join('\n'),
+            body: points.map(p => '• ' + p).join('\n'),
             type: ['visual','split','cards','timeline','comparison','quote'][i % 6],
             visualRole: ['image-feature','editorial','key-points','sequence','contrast','quote'][i % 6],
             references: [{ title: item.title, url: item.url, source: item.source, year: item.year }]
@@ -319,7 +319,7 @@ function App() {
   }
 
   function exportProjectBackup(discardAfterDownload = true) {
-    const data = { format: 'slidecore-project', version: 1, projectName, course, topic, accent, slides, exportedAt: new Date().toISOString() };
+    const data = { format: 'slidecore-project', version: 1, projectName, course, topic, accent, designTheme, slides, exportedAt: new Date().toISOString() };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a'); a.href = url; a.download = 'slidecore-backup-emergencia.json'; a.click();
@@ -341,7 +341,7 @@ function App() {
         if (data.format !== 'slidecore-project' || !Array.isArray(data.slides) || !data.slides.length) throw new Error('Formato inválido');
         setSlides(data.slides); setProjectName(data.projectName || 'Projeto importado'); setDesignTheme(detectDesignProfile(data.course || course, data.topic || ''));
         setCourse(data.course || 'Direito Penal'); setTopic(data.topic || '');
-        setAccent(data.accent || '42D9F5'); setActive(0);
+        setAccent(data.accent || '42D9F5'); setDesignTheme(data.designTheme || detectDesignProfile(data.course || course, data.topic || '')); setActive(0);
         setNotice('Projeto importado para esta sessão. Exporte um backup para mantê-lo.');
       } catch { setNotice('Não foi possível importar. Selecione um backup SlideCore válido.'); }
       event.target.value = '';
