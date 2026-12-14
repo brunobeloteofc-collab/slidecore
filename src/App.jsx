@@ -208,11 +208,23 @@ function App() {
     } catch (error) { setNotice(error.message); }
     finally { setImageSearching(false); }
   }
-  function selectFreeImage(item) {
-    updateSlide('image', item.thumb);
-    const credit = 'Imagem: ' + item.title + '. Autor: ' + (item.artist || 'não identificado') + '. Licença: ' + item.license + '. Fonte: ' + item.page;
-    updateSlide('body', [current?.body || '', credit].filter(Boolean).join('\n\n'));
-    setNotice('Imagem adicionada. A atribuição e a licença foram registradas no texto do slide.');
+  async function selectFreeImage(item) {
+    try {
+      const response = await fetch(item.thumb);
+      if (!response.ok) throw new Error('Não foi possível baixar a imagem.');
+      const blob = await response.blob();
+      if (!blob.type.startsWith('image/') || blob.size > 8 * 1024 * 1024) throw new Error('Imagem incompatível ou maior que 8 MB.');
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+      updateSlide('image', dataUrl);
+      const credit = 'Imagem: ' + item.title + '. Autor: ' + (item.artist || 'não identificado') + '. Licença: ' + item.license + '. Fonte: ' + item.page;
+      updateSlide('body', [current?.body || '', credit].filter(Boolean).join('\n\n'));
+      setNotice('Imagem adicionada. A atribuição e a licença foram registradas no texto do slide.');
+    } catch (error) { setNotice(error.message || 'Não foi possível usar esta imagem.'); }
   }
   function removeSlideImage() { updateSlide('image', ''); }
 
