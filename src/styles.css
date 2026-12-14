@@ -47,3 +47,26 @@
 .suggested-topics>div{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
 .suggested-topics button{border:1px solid rgba(117,177,221,.2);border-radius:999px;padding:7px 10px;background:rgba(30,63,101,.45);color:#a9c4df;font-size:10px;transition:.2s}
 .suggested-topics button:hover{border-color:#4fcce8;color:#eaf8ff;background:rgba(45,130,169,.2)}
+
+
+/* Optional account and cloud library */
+.account-nav{padding:10px 14px!important;font-size:12px!important}
+.modal-backdrop{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:rgba(2,8,18,.76);backdrop-filter:blur(12px)}
+.account-modal{width:min(100%,470px);max-height:min(85vh,720px);overflow:auto;position:relative;padding:34px;border:1px solid rgba(112,197,237,.3);border-radius:18px;background:linear-gradient(145deg,#102743,#09182d);box-shadow:0 35px 100px #0009}
+.account-modal h2{font:800 30px/1.15 Manrope,sans-serif;letter-spacing:-1px;margin:16px 0;color:#f3f8ff}
+.modal-close{position:absolute;right:18px;top:18px;border:1px solid var(--line);border-radius:8px;background:#102945;color:#a9c5e2;width:34px;height:34px;display:grid;place-items:center}
+.account-form{display:grid;gap:15px;margin-top:25px}
+.account-form label{display:grid;gap:8px;color:#a8bed8;font-size:11px}
+.account-form input{width:100%;padding:13px 14px;border:1px solid rgba(130,171,214,.22);border-radius:9px;background:#07172b;color:#edf6ff;outline:none}
+.account-form input:focus{border-color:#4bcce9;box-shadow:0 0 0 3px rgba(75,204,233,.1)}
+.account-switch{width:100%;border:0;background:none;color:#70d9ef;font-size:11px;margin-top:19px}
+.account-footnote,.account-welcome{color:#91a7c3;font-size:11px;line-height:1.7;margin-top:20px}
+.cloud-project-list{display:grid;gap:8px;margin:20px 0;max-height:270px;overflow:auto}
+.cloud-project-list>button{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;padding:13px;border:1px solid rgba(130,171,214,.15);border-radius:9px;background:rgba(16,43,73,.8);color:#e6f3ff}
+.cloud-project-list>button:hover{border-color:#4bcce9}
+.cloud-project-list b,.cloud-project-list small{display:block}
+.cloud-project-list b{font-size:12px}
+.cloud-project-list small{font-size:9px;color:#8ca5c4;margin-top:5px}
+.cloud-project-list p{font-size:11px;color:#93a9c3;line-height:1.6}
+.signout-btn{width:100%;justify-content:center}
+@media(max-width:620px){.account-modal{padding:28px 21px}.account-modal h2{font-size:26px}.nav-links .account-nav{width:100%}}
