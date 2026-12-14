@@ -1049,7 +1049,14 @@ function App() {
           {topic.trim().length >= 2 && !topicImageLoading && topicImageQuery === topic.trim() && topicImages.length === 0 && <p className="selected-image-count">Nenhuma imagem livre encontrada para “{topicImageQuery}”. Tente outro termo ou pesquise depois no editor.</p>}
           {topicImages.length > 0 && <p className="selected-image-count">{selectedTopicImages.length ? selectedTopicImages.length + ' imagem(ns) selecionada(s)' : 'Nenhuma imagem selecionada. A apresentação será criada sem imagens.'}</p>}
         </section>
-        <div className="field-label field-spaced">04 <span>COMO VAMOS TRABALHAR O CONTEÚDO?</span></div>
+        <section className="studio-preferences">
+          <div className="field-label field-spaced">04 <span>IDENTIDADE VISUAL DA APRESENTAÇÃO</span></div>
+          <label className="preference-label">Paleta de cores</label>
+          <div className="palette-picker">{Object.entries(palettes).map(([key,p])=><button type="button" key={key} className={paletteChoice===key?"palette-option active":"palette-option"} onClick={()=>setPaletteChoice(key)}><i style={{background:"#"+p.background}}/><i style={{background:"#"+p.accent}}/><i style={{background:"#"+p.text}}/><span>{p.name}</span></button>)}</div>
+          <label className="preference-label">Estilo artístico</label>
+          <div className="style-picker">{[["academico","Acadêmico"],["formal","Formal"],["realista","Realista"],["cinematografico","Cinematográfico"],["editorial","Editorial"],["animacao","Animação 3D familiar"]].map(([value,label])=><button type="button" key={value} className={artStyleChoice===value?"style-option active":"style-option"} onClick={()=>setArtStyleChoice(value)}>{label}</button>)}</div>
+          <small className="preference-hint">Essas escolhas orientarão todas as propostas. Você poderá mudar a direção de arte durante a criação.</small>
+        </section>        <div className="field-label field-spaced">05 <span>COMO VAMOS TRABALHAR O CONTEÚDO?</span></div>
         <div className="mode-options">
           <button className={mode==='pesquisa'?'mode-card selected':'mode-card'} onClick={()=>setMode('pesquisa')}><span className="mode-icon"><Sparkles/></span><b>Pesquisa na internet</b><small>Busque publicações acadêmicas e encontre caminhos para aprofundar o tema.</small><span className="radio-dot"/></button>
           <button className={mode==='roteiro'?'mode-card selected':'mode-card'} onClick={()=>setMode('roteiro')}><span className="mode-icon"><BookOpen/></span><b>Arquivo de tópicos</b><small>Envie um roteiro com INTRODUÇÃO, OBJETIVOS, METODOLOGIA, RESULTADOS e palavras-chave. O site transforma cada seção em slides visuais.</small><span className="radio-dot"/></button>
