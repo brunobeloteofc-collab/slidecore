@@ -250,7 +250,7 @@ function App() {
         const researchData=await response.json();
         if(!response.ok) throw new Error(researchData.error||'Não foi possível pesquisar o tema.');
         const responseAI=await fetch('/api/ai/compose',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-          course,topic:title,sections:[],research:(researchData.results||[]).slice(0,10).map(item=>({title:item.title,source:item.source,year:item.year,snippet:String(item.snippet||'').slice(0,500)}))
+          course,topic:title,sections:[],research:[...(researchData.results||[]).slice(0,8).map(item=>({title:item.title,source:item.source,year:item.year,snippet:String(item.snippet||'').slice(0,500),url:item.url})),...(researchData.legalReferenceLibrary||[]).slice(0,4).map(item=>({title:item.title,source:'Legislação oficial · '+item.authority,snippet:item.subject+' | Referência normativa oficial. Consultar o texto integral e a redação vigente antes de utilizar dispositivos.',url:item.url,subject:item.subject}))]
         })});
         const aiData=await responseAI.json();
         if(!responseAI.ok) throw new Error(aiData.error||'Não foi possível organizar os tópicos.');
