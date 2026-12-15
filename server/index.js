@@ -19,6 +19,38 @@ app.set('trust proxy', 1);
 const PORT = Number(process.env.PORT || 3000);
 const JWT_SECRET = process.env.JWT_SECRET;
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+const LEGAL_REFERENCE_LIBRARY = [
+  {
+    id: 'civil-code-2002',
+    title: 'Código Civil (Lei nº 10.406/2002)',
+    subject: 'Direito Civil · parte geral, obrigações, contratos, responsabilidade civil, coisas, família e sucessões',
+    url: 'https://www.planalto.gov.br/ccivil_03/leis/2002/l10406compilada.htm',
+    authority: 'Presidência da República · Portal Planalto'
+  },
+  {
+    id: 'criminal-code-1940',
+    title: 'Código Penal (Decreto-Lei nº 2.848/1940)',
+    subject: 'Direito Penal · teoria do crime, imputabilidade, penas, crimes em espécie e legislação penal',
+    url: 'https://www.planalto.gov.br/ccivil_03/decreto-lei/del2848compilado.htm',
+    authority: 'Presidência da República · Portal Planalto'
+  },
+  {
+    id: 'criminal-procedure-code-1941',
+    title: 'Código de Processo Penal (Decreto-Lei nº 3.689/1941)',
+    subject: 'Processo Penal · investigação, ação penal, provas, procedimentos, prisões, recursos e execução no âmbito do CPP',
+    url: 'https://www.planalto.gov.br/ccivil_03/decreto-lei/del3689.htm',
+    authority: 'Presidência da República · Portal Planalto'
+  },
+  {
+    id: 'civil-procedure-code-2015',
+    title: 'Código de Processo Civil (Lei nº 13.105/2015)',
+    subject: 'Processo Civil · jurisdição, ação, competência, processo de conhecimento, execução, recursos e procedimentos',
+    url: 'https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2015/lei/l13105.htm',
+    authority: 'Presidência da República · Portal Planalto'
+  }
+];
+
 const distPath = path.resolve(__dirname, '../dist');
 
 if (!JWT_SECRET || JWT_SECRET.length < 32) {
@@ -229,7 +261,12 @@ app.post('/api/research/search', researchLimiter, async (req, res) => {
   });
   let officialSearches;
   if (/direito|jurídic|processo|penal|constitucional|civil|administrativo/i.test(disciplineText)) {
+    const legalSources = LEGAL_REFERENCE_LIBRARY.map(item => ({
+      title: item.title, url: item.url, source: 'Legislação oficial · Planalto',
+      kind: 'legislation', subject: item.subject, authority: item.authority, id: item.id
+    }));
     officialSearches = [
+      ...legalSources,
       siteSearch('Legislação federal · Portal Planalto','planalto.gov.br'),
       siteSearch('Supremo Tribunal Federal','portal.stf.jus.br'),
       siteSearch('Superior Tribunal de Justiça','stj.jus.br'),
@@ -294,6 +331,7 @@ app.post('/api/research/search', researchLimiter, async (req, res) => {
 
   res.json({
     query, results: unique, suggestedSearches: allSuggestedSearches,
+    legalReferenceLibrary: /direito|jurídic|processo|penal|constitucional|civil|administrativo/i.test(disciplineText) ? LEGAL_REFERENCE_LIBRARY : [],
     providers: ['OpenAlex', 'Crossref', 'Google Books', 'Google Acadêmico (busca complementar)', 'Portal Planalto (busca legislativa)', ...(healthTrack ? ['PubMed / NCBI'] : [])],
     notice: unique.length ? 'Resultados localizados em bases públicas. Abra e confira cada fonte antes de utilizar.' : 'As bases consultadas não retornaram resultados. Use as buscas sugeridas para ampliar a pesquisa.',
     partial: errors.length > 0, unavailable: errors
