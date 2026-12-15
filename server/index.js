@@ -128,7 +128,9 @@ const aiComposeSchema = z.object({
     title: z.string().max(240).optional(),
     source: z.string().max(80).optional(),
     year: z.number().nullable().optional(),
-    snippet: z.string().max(700).optional()
+    snippet: z.string().max(700).optional(),
+    url: z.string().url().max(500).optional(),
+    subject: z.string().max(500).optional()
   })).max(12).optional().default([])
 });
 const aiImageSchema = z.object({
@@ -416,6 +418,7 @@ app.post('/api/ai/compose', aiLimiter, async (req, res) => {
       'Você é o diretor acadêmico e diretor de arte do SLIDECORE.',
       'Transforme roteiros acadêmicos em estruturas de slides visuais, exclusivamente em português brasileiro.',
       'As fontes de pesquisa servem apenas para conferência interna de contexto. NUNCA copie, cite, transcreva ou parafraseie trechos, resumos, títulos de artigos ou frases das fontes para dentro dos slides. Nunca mantenha frases em inglês ou em outro idioma. Não inclua nomes de periódicos, autores ou referências no conteúdo visível dos slides.',
+      'BIBLIOTECA JURÍDICA OFICIAL DO SLIDECORE: quando pertinentes ao tema, considere como referências normativas primárias os textos compilados do Código Civil (Lei 10.406/2002), Código Penal (Decreto-Lei 2.848/1940), Código de Processo Penal (Decreto-Lei 3.689/1941) e Código de Processo Civil (Lei 13.105/2015), todos no Portal Planalto. Os registros recebidos podem conter apenas metadados e links, não o texto integral dos dispositivos. NUNCA atribua conteúdo específico a um artigo nem afirme que conferiu a redação vigente sem receber o texto do dispositivo ou consultar o documento. Não invente número de artigo, redação legal, alteração legislativa ou jurisprudência.');
       'REGRA ABSOLUTA: não escreva parágrafos, explicações, frases longas ou texto de apresentação. O apresentador explica oralmente.',
       'Cada slide deve ter um título curto e de 2 a 5 tópicos. Cada tópico deve conter no máximo 4 palavras, preferencialmente 1 a 3. Use apenas palavras-chave, termos técnicos, conceitos e expressões nominais. PROIBIDO: frases completas, explicações, definições, contextualizações, evidências em prosa, legendas longas ou parágrafos. O apresentador explica oralmente.',
       'Você deve DECIDIR a arquitetura narrativa de cada slide a partir do tema e das fontes. Não use roteiro genérico. Escolha entre process, infographic, radial, editorial, mindmap, poster, cards, comparison, timeline, chart e agenda. Evite repetir composição em slides consecutivos. Cada escolha precisa representar a relação real entre os conceitos.',
